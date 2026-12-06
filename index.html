@@ -23,6 +23,30 @@
 .siege-table td{padding:8px 4px;border-bottom:1px solid #263a4a;vertical-align:top}.siege-table td:last-child,.siege-table th:last-child{text-align:right}
 .siege-status{font-size:10px;color:#b4cad3;line-height:1.5}.siege-subhead{font-size:11px;font-weight:700;color:#e2e8de;margin:16px 0 6px}
 
+
+/* v0.6 — Fixed board layout: ONLY sidebars scroll, map never leaves viewport. */
+html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+#app{height:100vh;height:100dvh;min-height:0;max-height:100vh;max-height:100dvh;overflow:hidden}
+.topbar{flex:0 0 78px}
+.body-grid{flex:1 1 auto;min-height:0;height:0;overflow:hidden}
+.panel{height:100%;min-height:0;overscroll-behavior:contain;overflow-y:auto;overflow-x:hidden}
+.map-area{height:100%;min-height:0;overflow:hidden}
+#mapFrame{flex:1 1 auto;min-height:0;height:0;overflow:hidden}
+.map-top,.map-footer{flex-shrink:0}
+.bottom-strip{flex:0 0 116px;min-height:0;max-height:116px;overflow-y:auto;overscroll-behavior:contain}
+.rightpanel .tab-body{min-height:0;flex:0 0 auto}
+#mapCanvas{touch-action:none}
+@media(max-width:900px){
+ .body-grid{display:grid;grid-template-columns:190px minmax(0,1fr) 225px;flex-direction:row}
+ .topbar{height:78px;min-height:78px;flex-wrap:nowrap}
+ .top-center{order:0;width:auto}
+ .map-area{order:0;min-height:0}
+ .leftpanel{order:0;border-top:0;border-right:1px solid var(--line);padding:12px}
+ .rightpanel{order:0;border-top:0;border-left:1px solid var(--line)}
+ .stat-cards,.flow-list{grid-template-columns:1fr}
+ .map-area #mapFrame{min-height:0}
+ .rightpanel .tab-body{min-height:0}
+}
 </style>
 </head>
 <body>
@@ -50,8 +74,8 @@
       <div class="bottom-left"><button class="btn ghost small full" id="ledgerBtn">VIEW TURN LEDGER <span>↗</span></button><div class="muted tiny">Local two-player · no accounts · auto-save</div></div>
     </aside>
     <main class="map-area">
-      <div class="map-top"><div class="map-heading"><span class="eyebrow">THE CONTINENTAL THEATRE</span><div class="map-head-title">The Long Front <span class="map-bullet">•</span> <span class="muted">Operational map</span></div></div><div class="eyebrow" title="The entire board stays in view. No manual zoom or dragging.">FIXED BOARD · 16 OBJECTIVES</div></div>
-      <div id="mapFrame"><canvas id="mapCanvas" aria-label="Interactive hex map with strategic sites and routes"></canvas><div class="map-hint" id="mapHint">SELECT A CITY OR A SUPPLY LINE TO INSPECT <span>·</span> FIXED MAP</div></div>
+      <div class="map-top"><div class="map-heading"><span class="eyebrow">THE CONTINENTAL THEATRE</span><div class="map-head-title">The Long Front <span class="map-bullet">•</span> <span class="muted">Operational map</span></div></div><div class="map-controls" aria-label="Map zoom controls"><button class="icon-btn" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><button class="icon-btn" id="fitMap" title="Fit whole map" aria-label="Fit whole map">⌖</button><button class="icon-btn" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button></div></div>
+      <div id="mapFrame"><canvas id="mapCanvas" aria-label="Interactive hex map with strategic sites and routes"></canvas><div class="map-hint" id="mapHint">SELECT A CITY OR SUPPLY LINE · +/- OR WHEEL TO ZOOM</div></div>
       <div class="map-footer"><div class="legend"><span><i class="sq blue"></i> BLUE</span><span><i class="sq red"></i> RED</span><span><i class="route-sym"></i> SUPPLY FLOW</span><span><i class="star-sym">◆</i> STRATEGIC SITE</span></div><div class="muted tiny">A route is a FIFO ledger, not an individual vehicle.</div></div>
       <div class="bottom-strip"><div class="strip-heading"><span class="eyebrow">SITUATION REPORT</span><span class="mono" id="reportTime">TURN 01</span></div><div id="eventFeed" class="event-feed"></div></div>
     </main>
@@ -403,14 +427,19 @@ function setupEvents(){
  $('ledgerBtn').addEventListener('click',()=>{const data=game.lastLedger[game.active]||[];modal(`<div class="eyebrow">AUDIT / ACCOUNTING ENGINE</div><h2>Last executed turn</h2><p>Every entry is written sequentially against the authoritative warehouse and route ledgers. The remaining quantity cannot be allocated twice.</p><table class="summary-table"><tr><th>Entry</th><th>Warehouse</th><th>Soldiers</th></tr>${data.length?data.map(d=>`<tr><td>${escapeText(d.desc)}</td><td>${escapeText(d.where)}</td><td>${d.change>0?'+':''}${d.change}</td></tr>`).join(''):'<tr><td colspan="3">No turn executed yet for this command.</td></tr>'}</table><button class="btn primary full" data-action="close-modal">CLOSE LEDGER</button>`);});
  $('resetBtn').addEventListener('click',()=>{if(confirm('Start a new campaign and overwrite the existing save?')){game=emptyGame();initialRoutes();ui.selected={kind:'site',id:'b_home'};ui.tab='inspect';fitMap();render();showGuide();}});
 
+ // Zoom is centred on the board: no dragging, panning or page scrolling.
+ $('zoomIn').addEventListener('click',()=>zoomMap(1.2));
+ $('zoomOut').addEventListener('click',()=>zoomMap(1/1.2));
+ $('fitMap').addEventListener('click',fitMap);
  const canvas=$('mapCanvas');
+ canvas.addEventListener('wheel',e=>{e.preventDefault();zoomMap(e.deltaY<0?1.12:1/1.12);},{passive:false});
  canvas.addEventListener('pointermove',e=>{
   const pos=screenToWorld(e.clientX,e.clientY),obj=pick(pos.x,pos.y);
   ui.hover=obj;canvas.style.cursor=obj?'pointer':'default';
   const el=$('mapHint');
   if(obj?.kind==='site'){const s=site(obj.id);el.textContent=s.name.toUpperCase()+' · '+ownerName(s.owner)+' · CLICK TO INSPECT';}
   else if(obj?.kind==='route')el.textContent='SUPPLY CORRIDOR · CLICK TO INSPECT';
-  else el.textContent='SELECT A CITY OR A SUPPLY LINE TO INSPECT · FIXED MAP';
+  else el.textContent='SELECT A CITY OR SUPPLY LINE · +/- OR WHEEL TO ZOOM';
  });
  canvas.addEventListener('click',e=>{
   const pos=screenToWorld(e.clientX,e.clientY),obj=pick(pos.x,pos.y);
@@ -423,7 +452,9 @@ function setupEvents(){
 }
 function resizeCanvas(){const frame=$('mapFrame'),canvas=$('mapCanvas');const rect=frame.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(20,rect.width),h=Math.max(20,rect.height);
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}return {w,h,dpr};}
-function fitMap(){const rect=$('mapFrame').getBoundingClientRect();ui.zoom=Math.min((rect.width-20)/W,(rect.height-20)/H);ui.panX=0;ui.panY=0;ui.initialized=true;drawMap();}
+function mapFitScale(){const rect=$('mapFrame').getBoundingClientRect();return Math.max(.05,Math.min((rect.width-20)/W,(rect.height-20)/H));}
+function zoomMap(factor){ui.zoom=clamp(ui.zoom*factor,mapFitScale()*.65,mapFitScale()*3);ui.panX=0;ui.panY=0;drawMap();}
+function fitMap(){ui.zoom=mapFitScale();ui.panX=0;ui.panY=0;ui.initialized=true;drawMap();}
 function screenToWorld(clientX,clientY){const rect=$('mapCanvas').getBoundingClientRect();return{x:(clientX-rect.left-rect.width/2-ui.panX)/ui.zoom+W/2,y:(clientY-rect.top-rect.height/2-ui.panY)/ui.zoom+H/2};}
 function pick(x,y){for(const s of game.sites){const p=position(s.c,s.r);if(Math.hypot(p.x-x,p.y-y)<24)return{kind:'site',id:s.id};}
  for(const r of game.routes){if(r.owner!==game.active&&game.intel[game.active]<=0)continue;const a=position(site(r.from).c,site(r.from).r),b=position(site(r.to).c,site(r.to).r);if(segmentDistance(x,y,a.x,a.y,b.x,b.y)<10)return{kind:'route',id:r.id};}return null;}
