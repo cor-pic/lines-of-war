@@ -127,9 +127,16 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
 .industry-card .metric-row{font-size:10px}
 .industry-card .btn{margin-top:11px;font-size:10px}
 
-/* v1.2: 2 industrial territories per faction, 6 tiles each */
+/* v1.3: 2 industrial territories per faction, 7 staggered tiles each */
 .complex-card{border:1px solid #456174;border-radius:7px;background:#142533;padding:11px 9px;margin:12px 0}
-.complex-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0}
+.complex-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0}
+.complex-grid .complex-cell:nth-child(1){grid-column:2 / span 2;grid-row:1}
+.complex-grid .complex-cell:nth-child(2){grid-column:4 / span 2;grid-row:1}
+.complex-grid .complex-cell:nth-child(3){grid-column:1 / span 2;grid-row:2}
+.complex-grid .complex-cell:nth-child(4){grid-column:3 / span 2;grid-row:2}
+.complex-grid .complex-cell:nth-child(5){grid-column:5 / span 2;grid-row:2}
+.complex-grid .complex-cell:nth-child(6){grid-column:2 / span 2;grid-row:3}
+.complex-grid .complex-cell:nth-child(7){grid-column:4 / span 2;grid-row:3}
 .complex-cell{position:relative;min-width:0;min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;background:#24445b;border:1px solid #5b8098;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);font:700 8px var(--mono);letter-spacing:.2px;text-align:center;color:#e5efee}
 .complex-cell.vacant{background:#1b303f;border-color:#637987;color:#93acb6}
 .complex-symbol{font-size:20px;line-height:24px}
@@ -195,7 +202,7 @@ const $ = id => document.getElementById(id);
 const col = {blue:'#69a9d9',red:'#d77974'};
 const W=1390, H=580, HEX=22, XSTEP=Math.sqrt(3)*HEX, YSTEP=HEX*1.5;
 const siteDefs=[
- ['b_home','Asteria',2,4,'blue','homeland',80,70,120],
+ ['b_home','Asteria',4,4,'blue','homeland',80,70,120],
  ['b_dock','Caldera',3,9,'blue','homeland',35,26,80],
  ['b_port','Harbor Nine',11,4,'blue','port',8,12,70],
  ['b_city','Ironwick',14,9,'blue','city',12,14,80],
@@ -224,8 +231,14 @@ const MILITARY_PRODUCTS={
  air:{label:'Air Force',asset:'Aircraft',cost:75,turns:3,icon:'✈'}
 };
 const INDUSTRY_HOMES={blue:['b_home','b_dock'],red:['r_home','r_dock']};
-const COMPLEX_LAYOUT=['army','navy','air',null,null,null];
-const complexTiles=s=>COMPLEX_LAYOUT.map((branch,i)=>({branch,index:i,c:s.c-1+(i%3),r:s.r+Math.floor(i/3)}));
+const COMPLEX_LAYOUT=['army','navy','air',null,null,null,null];
+// Seven connected hexes in a 2–3–2 formation; the site anchor is the seaward middle tile.
+const complexTiles=s=>COMPLEX_LAYOUT.map((branch,i)=>{
+ const row=i<2?-1:i<5?0:1;
+ const indexInRow=i<2?i:i<5?i-2:i-5;
+ const left=s.c-(row===0?2:(s.r&1)?1:2);
+ return {branch,index:i,c:left+indexInRow,r:s.r+row};
+});
 const makeIndustries=()=>Object.fromEntries(['blue','red'].flatMap(p=>INDUSTRY_HOMES[p].flatMap(siteId=>Object.keys(MILITARY_PRODUCTS).map(branch=>[
  siteId+'_'+branch,{id:siteId+'_'+branch,owner:p,branch,siteId,queue:[],built:0,stock:0}
 ]))));
@@ -597,7 +610,7 @@ function inspectHtml(){const p=game.active,s=ui.selected;
  const inflows=game.routes.filter(r=>r.to===target.id&&(r.owner===p||scanned));
  const ongoing=game.offensives.filter(o=>o.to===target.id);
  let html=`<div class="section-kicker">${target.kind.toUpperCase()} · ${ownerName(target.owner)} TERRITORY</div><h2 class="detail-title">${escapeText(target.name)}</h2><div class="detail-desc">${target.kind==='homeland'?'Industrial homeland and primary source of military production.':'Strategic European node · hex '+target.c+','+target.r+'.'}</div><div class="detail-stats"><div class="detail-stat"><span>SOLDIER INVENTORY</span><b>${stock}</b><span>${friendly?'Available for dispatch':'Enemy-held warehouse'}</span></div><div class="detail-stat"><span>PRODUCTION / TURN</span><b>${target.prod}</b><span>${penalty?`−${penalty}% air damage`:'Nominal rate'}</span></div></div>`;
- if(target.kind==='homeland')html+=`<div class="detail-section"><h4>INDUSTRIAL COMPLEX · 6 HEX TILES</h4>${complexGridHtml(target)}<p class="helper">Three active military industries and three vacant tiles. Each homeland has its own factory queues and inventory.</p>${friendly?'<button class="btn secondary full" data-action="open-industry">OPEN INDUSTRY MANAGEMENT</button>':''}</div>`;
+ if(target.kind==='homeland')html+=`<div class="detail-section"><h4>INDUSTRIAL COMPLEX · 7 HEX TILES</h4>${complexGridHtml(target)}<p class="helper">Three active military industries and four vacant tiles. Each homeland has its own factory queues and inventory.</p>${friendly?'<button class="btn secondary full" data-action="open-industry">OPEN INDUSTRY MANAGEMENT</button>':''}</div>`;
   if(friendly){html+=`<div class="metric-row"><span>Industrial MP / turn</span><strong>+${target.mpProd}</strong></div><div class="metric-row"><span>Effective bomber damage</span><strong>${penalty}%</strong></div><div class="metric-row"><span>Defensive shield</span><strong>${target.shield?target.shield+' turns':'Inactive'}</strong></div><div class="detail-section"><h4>SUPPLY MANAGEMENT</h4><p class="helper">Land flows use route capacity. Overseas flows require cargo vessels assigned in Fleet management; a ship must return to load again.</p><button class="btn secondary full" data-action="start-route">+ CREATE SUPPLY FLOW</button>${ui.routeOrigin===target.id?routeBuilderHtml(target):''}</div>`;
  if(game.shipyards[target.id])html+=`<div class="detail-section"><h4>PORT SHIPYARD</h4><p class="helper">Cargo vessels are constructed here using the same MP budget as research, recruitment and operations.</p><div class="metric-row"><span>Construction</span><strong>${game.shipyards[target.id].remaining?game.shipyards[target.id].remaining+' turns left':'Available'}</strong></div><button class="btn secondary full" data-action="open-fleet">OPEN FLEET MANAGEMENT</button></div>`;
  if(target.kind==='homeland')html+=`<div class="detail-section"><h4>HOMELAND MOBILIZATION</h4><p class="helper">Spend military points to recruit additional soldiers in the next production phase, or permanently expand factory output.</p><div class="small-actions"><button class="btn secondary full" data-action="recruit" data-id="${target.id}" ${game.mp[p]<40?'disabled':''}>RECRUIT 35 SOLDIERS · 40 MP</button><button class="btn ghost full" data-action="upgrade-home" data-id="${target.id}" ${game.mp[p]<100?'disabled':''}>EXPAND PRODUCTION +15/TURN · 100 MP</button></div><div class="cost-text">Queued recruits: ${target.mobilization||0} · Factory output: ${target.prod}/turn</div></div>`;
@@ -677,11 +690,11 @@ function complexGridHtml(s){
 }
 function industryHtml(){
  const p=game.active;
- let html=`<div class="section-kicker">MILITARY INDUSTRIAL COMPLEX / ${ownerName(p)}</div><h2 class="detail-title">Industrial territories</h2><p class="detail-desc">Two separate homeland complexes, each containing six physical hex tiles. Army, Navy and Air Force occupy three tiles; three are reserved for later expansion. Each complex has its own production queues and inventories.</p>`;
+ let html=`<div class="section-kicker">MILITARY INDUSTRIAL COMPLEX / ${ownerName(p)}</div><h2 class="detail-title">Industrial territories</h2><p class="detail-desc">Two separate homeland complexes, each containing seven physical hex tiles arranged 2–3–2. Army, Navy and Air Force occupy three tiles; four are reserved for later expansion. Each complex has its own production queues and inventories.</p>`;
  html+=`<div class="metric-row"><span>Shared budget</span><strong>${money(game.mp[p])} MP</strong></div>`;
  for(const homeId of INDUSTRY_HOMES[p]){
   const h=site(homeId);if(!h)continue;
-  html+=`<div class="complex-card"><div class="flow-name"><strong>${escapeText(h.name)} COMPLEX</strong><span class="flow-chip">3 / 6 OCCUPIED</span></div>${complexGridHtml(h)}`;
+  html+=`<div class="complex-card"><div class="flow-name"><strong>${escapeText(h.name)} COMPLEX</strong><span class="flow-chip">3 / 7 OCCUPIED</span></div>${complexGridHtml(h)}`;
   for(const branch of ['army','navy','air']){
    const spec=MILITARY_PRODUCTS[branch],factory=game.industries[homeId+'_'+branch],job=factory.queue[0];
    html+=`<div class="complex-industry"><div class="flow-name"><strong>${spec.icon} ${spec.label}</strong><span class="flow-chip">${job?'BUILDING':'AVAILABLE'}</span></div>
