@@ -81,21 +81,66 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
  .body-grid.right-collapsed{grid-template-columns:170px minmax(0,1fr) 44px}
  .body-grid.left-collapsed.right-collapsed{grid-template-columns:44px minmax(0,1fr) 44px}
 }
+
+/* v1.0: national command on left, location inspector on right, shared points in top bar. */
+[hidden]{display:none!important}
+.header-budget{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #365166;border-radius:5px;background:#1a2c3b;white-space:nowrap;font-family:var(--mono)}
+.header-budget-label{font-size:9px;letter-spacing:1px;color:#a6bac5}
+.header-budget strong{font-size:19px;color:#f0d7a2;font-variant-numeric:tabular-nums}
+.header-budget small{font-size:9px;color:#a5c9b0}
+.general-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;position:sticky;top:38px;z-index:2;background:var(--panel);padding:3px 0 10px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.general-tab{font:700 10px var(--mono);letter-spacing:.45px;color:#91a5b2;background:#182a38;border:1px solid #344858;border-radius:5px;padding:10px 3px;white-space:nowrap}
+.general-tab.active{color:#e5eee7;background:#294658;border-color:#789ba5}
+.general-tab:hover{background:#2b4152}
+#generalContent{padding:3px 0 22px}
+#generalContent .detail-title{font-size:19px}
+#generalContent .detail-stats{gap:5px}
+#generalContent .detail-stat{padding:8px}
+#generalContent .detail-stat b{font-size:17px}
+#generalContent .tech-name{font-size:11px}
+#generalOverview .stat-cards{margin-top:13px}
+.rightpanel>.tabs{position:sticky;top:40px;z-index:2;background:var(--panel);flex-wrap:nowrap}
+.rightpanel .tabs .tab{font-size:10px;flex:1}
+.body-grid{grid-template-columns:294px minmax(0,1fr) 294px}
+.body-grid.left-collapsed{grid-template-columns:44px minmax(0,1fr) 294px}
+.body-grid.right-collapsed{grid-template-columns:294px minmax(0,1fr) 44px}
+.body-grid.left-collapsed.right-collapsed{grid-template-columns:44px minmax(0,1fr) 44px}
+@media(max-width:1150px){
+ .body-grid{grid-template-columns:260px minmax(0,1fr) 255px}
+ .body-grid.left-collapsed{grid-template-columns:44px minmax(0,1fr) 255px}
+ .body-grid.right-collapsed{grid-template-columns:260px minmax(0,1fr) 44px}
+ .body-grid.left-collapsed.right-collapsed{grid-template-columns:44px minmax(0,1fr) 44px}
+ .header-budget{padding:5px 7px;gap:5px}
+}
+@media(max-width:900px){
+ .body-grid{grid-template-columns:238px minmax(0,1fr) 228px}
+ .body-grid.left-collapsed{grid-template-columns:44px minmax(0,1fr) 228px}
+ .body-grid.right-collapsed{grid-template-columns:238px minmax(0,1fr) 44px}
+ .body-grid.left-collapsed.right-collapsed{grid-template-columns:44px minmax(0,1fr) 44px}
+ .header-budget-label{display:none}
+}
 </style>
 </head>
 <body>
 <div id="app">
   <header class="topbar">
     <div class="brand"><div class="mark"><span></span><span></span><span></span></div><div><div class="brand-title">LINES <em>OF</em> WAR</div><div class="brand-sub">A STRATEGY OF SUPPLY</div></div></div>
-    <div class="top-center"><span class="round-tag" id="roundLabel">ROUND 01</span><div class="turn-label" id="turnLabel"><span class="faction-dot blue"></span><b>BLUE COMMAND</b><small>YOUR ORDERS</small></div></div>
+    <div class="top-center"><span class="round-tag" id="roundLabel">ROUND 01</span><div class="header-budget" title="Shared civilian and military points"><span class="header-budget-label">POINTS</span><strong id="mpValue">100</strong><small id="mpIncome">+0 / turn</small></div><div class="turn-label" id="turnLabel"><span class="faction-dot blue"></span><b>BLUE COMMAND</b><small>YOUR ORDERS</small></div></div>
     <div class="header-actions"><button class="btn ghost small" id="guideBtn">HOW TO PLAY</button><button class="btn ghost small" id="resetBtn">NEW GAME</button><button class="btn primary" id="endBtn">EXECUTE TURN <span class="arr">→</span></button></div>
   </header>
   <div class="body-grid">
-    <aside class="leftpanel panel"><button class="panel-toggle" id="leftToggle" title="Collapse economy panel" aria-label="Collapse economy panel" aria-expanded="true">‹</button>
-      <div class="panel-title"><span class="eyebrow">01 / NATIONAL ECONOMY</span><span class="small-circle" id="factionSymbol">B</span></div>
+    <aside class="leftpanel panel"><button class="panel-toggle" id="leftToggle" title="Collapse general command" aria-label="Collapse general command" aria-expanded="true">‹</button>
+      <div class="general-tabs" role="group" aria-label="National command sections">
+ <button class="general-tab active" data-general-tab="overview">OVERVIEW</button>
+ <button class="general-tab" data-general-tab="fleet">FLEET</button>
+ <button class="general-tab" data-general-tab="research">R&amp;D</button>
+ <button class="general-tab" data-general-tab="operations">OPERATIONS</button>
+ </div>
+ <div id="generalOverview">
+ <div class="panel-title"><span class="eyebrow">01 / NATIONAL COMMAND</span><span class="small-circle" id="factionSymbol">B</span></div>
       <div class="side-heading" id="empireName">BLUE COMMAND</div><div class="muted tiny" id="empireSub">Maritime homeland · Atlantic logistics</div>
       <div class="stat-cards">
-        <div class="stat-card"><div class="stat-kicker">SHARED POINTS (MP) <span class="mono" id="mpIncome">+0 / turn</span></div><div class="big-number" id="mpValue">100</div><div class="stat-foot">Ships, transport, industry &amp; operations</div></div>
+        
         <div class="stat-card"><div class="stat-kicker">HOMELAND SOLDIERS <span class="mono" id="homeIncome">+80 / turn</span></div><div class="big-number" id="homeValue">120</div><div class="stat-foot">Must be shipped to the front</div></div>
       </div>
       <div class="section-head"><span>EUROPEAN CONTROL</span><span class="mono" id="controlText">8 / 16</span></div>
@@ -106,6 +151,7 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
       <div class="section-head"><span>ACTIVE OFFENSIVES</span><span class="mono" id="offenseCount">0</span></div>
       <div id="offenseList" class="flow-list"></div>
       <div class="bottom-left"><button class="btn ghost small full" id="ledgerBtn">VIEW TURN LEDGER <span>↗</span></button><div class="muted tiny">Local two-player · no accounts · auto-save</div></div>
+ </div><div id="generalContent" hidden></div>
     </aside>
     <main class="map-area">
       <div class="map-top"><div class="map-heading"><span class="eyebrow">THE CONTINENTAL THEATRE</span><div class="map-head-title">The Long Front <span class="map-bullet">•</span> <span class="muted">Operational map</span></div></div><div class="map-controls" aria-label="Map zoom controls"><button class="icon-btn" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><button class="icon-btn" id="fitMap" title="Fit whole map" aria-label="Fit whole map">⌖</button><button class="icon-btn" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button></div></div>
@@ -113,10 +159,10 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
       <div class="map-footer"><div class="legend"><span><i class="sq blue"></i> BLUE</span><span><i class="sq red"></i> RED</span><span><i class="route-sym"></i> SUPPLY FLOW</span><span><i class="star-sym">⚓</i> PORT</span><span><i class="star-sym">◆</i> STRATEGIC SITE</span></div><div class="muted tiny">Coastal ports are marked ⚓ · cargo fleets are the next development layer.</div></div>
       <div class="bottom-strip"><div class="strip-heading"><span class="eyebrow">SITUATION REPORT</span><span class="mono" id="reportTime">TURN 01</span></div><div id="eventFeed" class="event-feed"></div></div>
     </main>
-    <aside class="rightpanel panel"><button class="panel-toggle" id="rightToggle" title="Collapse command panel" aria-label="Collapse command panel" aria-expanded="true">›</button>
-      <div class="tabs"><button class="tab active" data-tab="inspect">INSPECT</button><button class="tab" data-tab="operations">OPERATIONS</button><button class="tab" data-tab="research">R&amp;D</button><button class="tab" data-tab="fleet">FLEET</button><button class="tab" data-tab="siege" title="Developer testing view — not part of player information">SIEGE TEST</button></div>
+    <aside class="rightpanel panel"><button class="panel-toggle" id="rightToggle" title="Collapse city details" aria-label="Collapse city details" aria-expanded="true">›</button>
+      <div class="tabs"><button class="tab active" data-tab="inspect">CITY / ROUTE</button><button class="tab" data-tab="siege" title="Developer testing view — not part of player information">SIEGE TEST</button></div>
       <div class="tab-body" id="tabContent"></div>
-      <div class="right-bottom"><div class="mini-label">DESIGN PRINCIPLE</div><div class="muted tiny">Production → allocation → FIFO transit → receipt → battle. Missions change the modifiers, not the ledger.</div></div>
+      <div class="right-bottom"><div class="mini-label">LOCATION DETAILS</div><div class="muted tiny">Select a city or supply line on the map. This panel displays its stock, production and available orders.</div></div>
     </aside>
   </div>
 </div>
@@ -156,7 +202,7 @@ const emptyGame = () => ({
  ships:[],shipyards:{b_home:{remaining:0},b_dock:{remaining:0}},routes:[],offensives:[],mods:[],pending:[],tech:{blue:[],red:[]},cooldowns:{blue:{recon:0,bomber:0},red:{recon:0,bomber:0}},intel:{blue:0,red:0},events:[{t:0,kind:'',msg:'Both command economies mobilized. Configure your flows and secure Europe.'}],lastLedger:{blue:[],red:[]},siteAudits:{blue:{},red:{}},siegeEvents:{},winner:null,ids:1
  });
 let game;
-const ui={tab:'inspect',selected:{kind:'site',id:'b_home'},siegeCity:'r_fort',routeOrigin:null,routeDest:null,routeRate:30,routePriority:5,offenseRate:35,offenseSource:null,drag:false,down:null,panX:0,panY:0,zoom:1,initialized:false,hover:null};
+const ui={tab:'inspect',generalTab:'overview',selected:{kind:'site',id:'b_home'},siegeCity:'r_fort',routeOrigin:null,routeDest:null,routeRate:30,routePriority:5,offenseRate:35,offenseSource:null,drag:false,down:null,panX:0,panY:0,zoom:1,initialized:false,hover:null};
 const site=id=>game.sites.find(s=>s.id===id);
 const route=id=>game.routes.find(s=>s.id===id);
 const ownSites=p=>game.sites.filter(s=>s.owner===p);
@@ -434,7 +480,7 @@ function modal(content){$('modalContent').innerHTML=content;$('modalBackdrop').c
 function closeModal(){$('modalBackdrop').classList.add('hidden');}
 function showGuide(first=false){modal(`<div class="eyebrow">${first?'WELCOME COMMANDER':'FIELD MANUAL'} / PROTOTYPE 0.9</div><h2>Win the war behind the war.</h2><p><b>Objective:</b> capture all sixteen strategic European cities. Blue's industry is across the ocean; Red's is across the eastern wasteland.</p><p><b>Each turn:</b> inspect the board, establish supply flows, commit sustained offensives, and spend military points on research and air missions. Click <b>Execute Turn</b> to run the sequential ledger.</p><div class="modal-line"><b>1.</b> Factories produce soldiers and military points.</div><div class="modal-line"><b>2.</b> Land routes use FIFO supply ledgers. Sea routes require real cargo ships with an outbound and return journey; new vessels are built at Blue homeland shipyards.</div><div class="modal-line"><b>3.</b> Offensives consume attackers and defenders every turn until a city falls.</div><div class="modal-line"><b>4.</b> Bombing missions resolve at the opponent's next turn boundary, reducing production or logistics for two turns.</div><p>Click a friendly city to configure flows. Click an enemy city to establish an offensive. Research bombers and reconnaissance under R&amp;D.</p><button class="btn primary full" data-action="close-modal">${first?'BEGIN CAMPAIGN':'RETURN TO MAP'} <span>→</span></button>`);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2800);}
-function render(){renderHeader();renderLeft();renderRight();drawMap();save();}
+function render(){renderHeader();renderLeft();renderGeneral();renderRight();drawMap();save();}
 function renderHeader(){const p=game.active,tl=$('turnLabel');$('roundLabel').textContent='ROUND '+String(Math.ceil(game.turn/2)).padStart(2,'0');tl.innerHTML=`<span class="faction-dot ${p}"></span><b>${ownerName(p)} COMMAND</b><small>YOUR ORDERS</small>`;$('endBtn').disabled=!!game.winner;$('reportTime').textContent='TURN '+String(game.turn).padStart(2,'0');}
 function renderLeft(){const p=game.active;
  $('empireName').textContent=ownerName(p)+' COMMAND';$('empireSub').textContent=p==='blue'?'Maritime homeland · Western sea lanes':'Continental homeland · Eastern rail corridor';$('factionSymbol').textContent=p==='blue'?'B':'R';$('factionSymbol').className='small-circle '+p;
@@ -447,7 +493,21 @@ function renderLeft(){const p=game.active;
  $('offenseList').innerHTML=ofs.length?ofs.map(o=>`<div class="flow-entry" data-select-siege="${o.to}"><div class="flow-name"><span>${escapeText(site(o.from)?.name||'?')} → ${escapeText(site(o.to)?.name||'?')}</span><span class="flow-chip">${Math.round(o.progress)}%</span></div><div class="flow-sub">${o.rate} soldiers committed / turn · <em>click to debug siege</em></div></div>`).join(''):'<div class="empty-message">No offensives underway. Select a nearby enemy city.</div>';
  $('eventFeed').innerHTML=game.events.slice(0,4).map(e=>`<div class="event-line ${e.kind}"><span class="time">T${String(e.t).padStart(2,'0')}</span><span>${escapeText(e.msg)}</span></div>`).join('');
 }
-function renderRight(){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===ui.tab));const el=$('tabContent');if(ui.tab==='research')el.innerHTML=researchHtml();else if(ui.tab==='operations')el.innerHTML=operationsHtml();else if(ui.tab==='siege')el.innerHTML=siegeHtml();else if(ui.tab==='fleet')el.innerHTML=fleetHtml();else el.innerHTML=inspectHtml();}
+function renderGeneral(){
+ const tab=ui.generalTab||'overview';
+ document.querySelectorAll('[data-general-tab]').forEach(b=>b.classList.toggle('active',b.dataset.generalTab===tab));
+ $('generalOverview').hidden=tab!=='overview';
+ const el=$('generalContent');
+ el.hidden=tab==='overview';
+ if(tab==='research')el.innerHTML=researchHtml();
+ else if(tab==='operations')el.innerHTML=operationsHtml();
+ else if(tab==='fleet')el.innerHTML=fleetHtml();
+ else el.innerHTML='';
+}
+function renderRight(){
+ document.querySelectorAll('.rightpanel [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===ui.tab));
+ $('tabContent').innerHTML=ui.tab==='siege'?siegeHtml():inspectHtml();
+}
 function inspectHtml(){const p=game.active,s=ui.selected;
  if(!s)return `<div class="section-kicker">STRATEGIC MAP</div><h2 class="detail-title">Select a location</h2><p class="helper">Click a strategic city, homeland or line on the map to view its ledger and issue orders.</p>`;
  if(s.kind==='route')return routeHtml(route(s.id));
@@ -546,7 +606,7 @@ function addOffense(){const t=site(ui.selected.id),p=game.active;const src=site(
 function executeAction(button){const a=button.dataset.action,id=button.dataset.id,p=game.active;
  switch(a){
  case 'close-modal':closeModal();return;
- case 'open-fleet':ui.tab='fleet';renderRight();return;
+ case 'open-fleet':ui.generalTab='fleet';renderGeneral();document.querySelector('.leftpanel').scrollTop=0;return;
  case 'build-ship':if(beginShipBuild(id))toast('Cargo ship construction started.');return;
  case 'assign-ship':{const ship=game.ships.find(s=>s.id===id&&s.owner===p),desired=$('shipRoute_'+id)?.value||null;
   if(!ship||ship.status!=='idle')return;
@@ -573,7 +633,8 @@ function executeAction(button){const a=button.dataset.action,id=button.dataset.i
  }
 }
 function setupEvents(){
- document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)executeAction(b);const sr=e.target.closest('[data-select-route]');if(sr)setSelected('route',sr.dataset.selectRoute);const ss=e.target.closest('[data-select-site]');if(ss)setSelected('site',ss.dataset.selectSite);const siege=e.target.closest('[data-select-siege]');if(siege){ui.selected={kind:'site',id:siege.dataset.selectSiege};ui.siegeCity=siege.dataset.selectSiege;ui.tab='siege';render();}const tab=e.target.closest('[data-tab]');if(tab){ui.tab=tab.dataset.tab;if(ui.tab==='siege'&&ui.selected?.kind==='site'&&european(site(ui.selected.id)||{}))ui.siegeCity=ui.selected.id;renderRight();}});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)executeAction(b);const sr=e.target.closest('[data-select-route]');if(sr)setSelected('route',sr.dataset.selectRoute);const ss=e.target.closest('[data-select-site]');if(ss)setSelected('site',ss.dataset.selectSite);const siege=e.target.closest('[data-select-siege]');if(siege){ui.selected={kind:'site',id:siege.dataset.selectSiege};ui.siegeCity=siege.dataset.selectSiege;ui.tab='siege';render();}const tab=e.target.closest('[data-tab]');if(tab){ui.tab=tab.dataset.tab;if(ui.tab==='siege'&&ui.selected?.kind==='site'&&european(site(ui.selected.id)||{}))ui.siegeCity=ui.selected.id;renderRight();}
+ const genTab=e.target.closest('[data-general-tab]');if(genTab){ui.generalTab=genTab.dataset.generalTab;renderGeneral();document.querySelector('.leftpanel').scrollTop=0;}});
  document.addEventListener('change',e=>{if(e.target.id==='siegeCity'){ui.siegeCity=e.target.value;ui.selected={kind:'site',id:e.target.value};renderRight();drawMap();}if(e.target.id==='routeDest'){ui.routeDest=e.target.value;renderRight();}if(e.target.id==='routeRate')ui.routeRate=Number(e.target.value);if(e.target.id==='routePriority')ui.routePriority=Number(e.target.value);if(e.target.id==='offenseRate')ui.offenseRate=Number(e.target.value);if(e.target.id==='offenseFrom')ui.offenseSource=e.target.value;});
  $('endBtn').addEventListener('click',endTurn);
  $('guideBtn').addEventListener('click',()=>showGuide());
@@ -588,7 +649,7 @@ function setupEvents(){
    const oldFit=mapFitScale(),ratio=ui.zoom/oldFit;
    const collapsed=grid.classList.toggle(side+'-collapsed');
    button.textContent=side==='left'?(collapsed?'›':'‹'):(collapsed?'‹':'›');
-   button.title=(collapsed?'Expand ':'Collapse ')+(side==='left'?'economy panel':'command panel');
+   button.title=(collapsed?'Expand ':'Collapse ')+(side==='left'?'general command':'city details');
    button.setAttribute('aria-label',button.title);
    button.setAttribute('aria-expanded',String(!collapsed));
    // Refit once the grid has finished resizing, keeping the user's zoom level.
