@@ -103,7 +103,7 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
     <main class="map-area">
       <div class="map-top"><div class="map-heading"><span class="eyebrow">THE CONTINENTAL THEATRE</span><div class="map-head-title">The Long Front <span class="map-bullet">•</span> <span class="muted">Operational map</span></div></div><div class="map-controls" aria-label="Map zoom controls"><button class="icon-btn" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><button class="icon-btn" id="fitMap" title="Fit whole map" aria-label="Fit whole map">⌖</button><button class="icon-btn" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button></div></div>
       <div id="mapFrame"><canvas id="mapCanvas" aria-label="Interactive hex map with strategic sites and routes"></canvas><div class="map-hint" id="mapHint">DRAG TO PAN · SCROLL GENTLY TO ZOOM · USE SIDE ARROWS TO EXPAND MAP</div></div>
-      <div class="map-footer"><div class="legend"><span><i class="sq blue"></i> BLUE</span><span><i class="sq red"></i> RED</span><span><i class="route-sym"></i> SUPPLY FLOW</span><span><i class="star-sym">◆</i> STRATEGIC SITE</span></div><div class="muted tiny">A route is a FIFO ledger, not an individual vehicle.</div></div>
+      <div class="map-footer"><div class="legend"><span><i class="sq blue"></i> BLUE</span><span><i class="sq red"></i> RED</span><span><i class="route-sym"></i> SUPPLY FLOW</span><span><i class="star-sym">⚓</i> PORT</span><span><i class="star-sym">◆</i> STRATEGIC SITE</span></div><div class="muted tiny">Coastal ports are marked ⚓ · cargo fleets are the next development layer.</div></div>
       <div class="bottom-strip"><div class="strip-heading"><span class="eyebrow">SITUATION REPORT</span><span class="mono" id="reportTime">TURN 01</span></div><div id="eventFeed" class="event-feed"></div></div>
     </main>
     <aside class="rightpanel panel"><button class="panel-toggle" id="rightToggle" title="Collapse command panel" aria-label="Collapse command panel" aria-expanded="true">›</button>
@@ -122,8 +122,9 @@ const $ = id => document.getElementById(id);
 const col = {blue:'#69a9d9',red:'#d77974'};
 const W=1390, H=580, HEX=22, XSTEP=Math.sqrt(3)*HEX, YSTEP=HEX*1.5;
 const siteDefs=[
- ['b_home','Asteria',2,6,'blue','homeland',80,70,120],
- ['b_port','Harbor Nine',12,4,'blue','port',8,12,70],
+ ['b_home','Asteria',2,4,'blue','homeland',80,70,120],
+ ['b_dock','Caldera',3,9,'blue','homeland',35,26,80],
+ ['b_port','Harbor Nine',11,4,'blue','port',8,12,70],
  ['b_city','Ironwick',14,9,'blue','city',12,14,80],
  ['b_fort','Veyr',15,5,'blue','fort',4,9,85],
  ['r_fort','Tarn',17,6,'red','fort',4,9,85],
@@ -131,10 +132,10 @@ const siteDefs=[
  ['r_port','Blackwater',20,9,'red','port',8,12,70],
  ['r_home','Vostok',29,6,'red','homeland',80,70,120],
  // Additional strategic sites: same warehouse and ownership mechanics as the original eight.
- ['b_north','Northpoint',11,1,'blue','fort',3,5,45],
+ ['b_north','Northpoint',11,1,'blue','port',3,5,45],
  ['b_mid','Dunmere',12,7,'blue','city',7,7,48],
  ['b_east','Greybridge',15,2,'blue','city',7,7,52],
- ['b_south','Westhaven',14,12,'blue','port',5,6,45],
+ ['b_south','Westhaven',11,10,'blue','port',5,6,45],
  ['b_works','Foundry Gate',16,9,'blue','city',8,8,55],
  ['r_north','Rimegate',21,1,'red','fort',3,5,45],
  ['r_mid','Dravik',22,6,'red','city',7,7,48],
@@ -144,7 +145,7 @@ const siteDefs=[
 ];
 const techs={recon:{name:'Orbital reconnaissance',cost:60,icon:'◉',desc:'Unlock satellite sweeps. Reveal opponent inventories and supply corridors for two of your turns.'},bomber:{name:'Strategic bombers',cost:90,icon:'✈',desc:'Unlock temporary bombing missions against revealed logistics corridors and European facilities.'},defense:{name:'Air defence systems',cost:70,icon:'⛨',desc:'Protect a selected friendly facility from bombing damage for three turns.'},reach:{name:'Extended-range bombers',cost:110,icon:'⌁',desc:'Permit bombing the enemy homeland. Requires Strategic bombers.',requires:'bomber'}};
 const emptyGame = () => ({
- version:2,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
+ version:3,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
  routes:[],offensives:[],mods:[],pending:[],tech:{blue:[],red:[]},cooldowns:{blue:{recon:0,bomber:0},red:{recon:0,bomber:0}},intel:{blue:0,red:0},events:[{t:0,kind:'',msg:'Both command economies mobilized. Configure your flows and secure Europe.'}],lastLedger:{blue:[],red:[]},siteAudits:{blue:{},red:{}},siegeEvents:{},winner:null,ids:1
  });
 let game;
@@ -175,7 +176,7 @@ function addRoute(owner,from,to,rate,priority=5){const a=site(from),b=site(to);i
  const id=nextId('route'),length=transit(a,b);const obj={id,owner,from,to,rate,priority,duration:length,queue:Array(length).fill(0)};game.routes.push(obj);return obj;}
 function addEvent(msg,kind=''){game.events.unshift({t:game.turn,kind,msg});game.events=game.events.slice(0,22);}
 function initialRoutes(){
- addRoute('blue','b_home','b_port',36,1);addRoute('blue','b_home','b_city',26,2);addRoute('blue','b_port','b_fort',24,1);
+ addRoute('blue','b_home','b_port',36,1);addRoute('blue','b_dock','b_south',24,2);addRoute('blue','b_home','b_north',20,3);addRoute('blue','b_port','b_fort',24,1);
  addRoute('red','r_home','r_port',36,1);addRoute('red','r_home','r_city',26,2);addRoute('red','r_port','r_fort',24,1);
  addRoute('blue','b_port','b_mid',10,3);addRoute('blue','b_city','b_works',10,3);
  addRoute('red','r_port','r_mid',10,3);addRoute('red','r_city','r_east',10,3);
@@ -183,13 +184,15 @@ function initialRoutes(){
 const save=()=>{try{localStorage.setItem('lines-of-war-v1',JSON.stringify(game));}catch(e){}};
 function init(){
  let stored;try{stored=JSON.parse(localStorage.getItem('lines-of-war-v1')||'null');}catch(e){}
- if(stored&&Array.isArray(stored.sites)&&(stored.version===1||stored.version===2)){
+ if(stored&&Array.isArray(stored.sites)&&(stored.version===1||stored.version===2||stored.version===3)){
   game=stored;
-  // Preserve every existing warehouse, route and siege when upgrading an 8-node campaign.
+  // Preserve inventory, routes, sieges and ownership, but apply new coastal geography.
   for(const [id,name,c,r,owner,kind,prod,mpProd,troops] of siteDefs){
-   if(!game.sites.some(s=>s.id===id))game.sites.push({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0});
+   const existing=game.sites.find(s=>s.id===id);
+   if(existing){existing.c=c;existing.r=r;existing.kind=kind;}
+   else game.sites.push({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0});
   }
-  game.version=2;
+  game.version=3;
  } else {game=emptyGame();initialRoutes();}
  game.siteAudits ||= {blue:{},red:{}};game.siegeEvents ||= {};
  if(!site(ui.selected.id)) ui.selected={kind:'site',id:home(game.active).id};
@@ -333,7 +336,7 @@ function showHandover(p,enemy,summary,attacks){
 function showWinner(){modal(`<div class="eyebrow">CAMPAIGN COMPLETE</div><h2 class="win">${ownerName(game.winner)} VICTORY</h2><p>Every strategic city in the European theatre is under ${ownerName(game.winner).toLowerCase()} control. The enemy's continental position has collapsed.</p><p>This is the end of the playable prototype. Start a new game to test another strategy.</p><button class="btn primary full" data-action="new-game">NEW CAMPAIGN <span>→</span></button>`);}
 function modal(content){$('modalContent').innerHTML=content;$('modalBackdrop').classList.remove('hidden');}
 function closeModal(){$('modalBackdrop').classList.add('hidden');}
-function showGuide(first=false){modal(`<div class="eyebrow">${first?'WELCOME COMMANDER':'FIELD MANUAL'} / PROTOTYPE 0.3</div><h2>Win the war behind the war.</h2><p><b>Objective:</b> capture all sixteen strategic European cities. Blue's industry is across the ocean; Red's is across the eastern wasteland.</p><p><b>Each turn:</b> inspect the board, establish supply flows, commit sustained offensives, and spend military points on research and air missions. Click <b>Execute Turn</b> to run the sequential ledger.</p><div class="modal-line"><b>1.</b> Factories produce soldiers and military points.</div><div class="modal-line"><b>2.</b> Supply routes load available soldiers in priority order, travel through FIFO queues, and deliver to other warehouses.</div><div class="modal-line"><b>3.</b> Offensives consume attackers and defenders every turn until a city falls.</div><div class="modal-line"><b>4.</b> Bombing missions resolve at the opponent's next turn boundary, reducing production or logistics for two turns.</div><p>Click a friendly city to configure flows. Click an enemy city to establish an offensive. Research bombers and reconnaissance under R&amp;D.</p><button class="btn primary full" data-action="close-modal">${first?'BEGIN CAMPAIGN':'RETURN TO MAP'} <span>→</span></button>`);}
+function showGuide(first=false){modal(`<div class="eyebrow">${first?'WELCOME COMMANDER':'FIELD MANUAL'} / PROTOTYPE 0.8</div><h2>Win the war behind the war.</h2><p><b>Objective:</b> capture all sixteen strategic European cities. Blue's industry is across the ocean; Red's is across the eastern wasteland.</p><p><b>Each turn:</b> inspect the board, establish supply flows, commit sustained offensives, and spend military points on research and air missions. Click <b>Execute Turn</b> to run the sequential ledger.</p><div class="modal-line"><b>1.</b> Factories produce soldiers and military points.</div><div class="modal-line"><b>2.</b> Supply routes load available soldiers in priority order, travel through FIFO queues, and deliver to other warehouses.</div><div class="modal-line"><b>3.</b> Offensives consume attackers and defenders every turn until a city falls.</div><div class="modal-line"><b>4.</b> Bombing missions resolve at the opponent's next turn boundary, reducing production or logistics for two turns.</div><p>Click a friendly city to configure flows. Click an enemy city to establish an offensive. Research bombers and reconnaissance under R&amp;D.</p><button class="btn primary full" data-action="close-modal">${first?'BEGIN CAMPAIGN':'RETURN TO MAP'} <span>→</span></button>`);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2800);}
 function render(){renderHeader();renderLeft();renderRight();drawMap();save();}
 function renderHeader(){const p=game.active,tl=$('turnLabel');$('roundLabel').textContent='ROUND '+String(Math.ceil(game.turn/2)).padStart(2,'0');tl.innerHTML=`<span class="faction-dot ${p}"></span><b>${ownerName(p)} COMMAND</b><small>YOUR ORDERS</small>`;$('endBtn').disabled=!!game.winner;$('reportTime').textContent='TURN '+String(game.turn).padStart(2,'0');}
@@ -536,23 +539,45 @@ function screenToWorld(clientX,clientY){const rect=$('mapCanvas').getBoundingCli
 function pick(x,y){for(const s of game.sites){const p=position(s.c,s.r);if(Math.hypot(p.x-x,p.y-y)<24)return{kind:'site',id:s.id};}
  for(const r of game.routes){if(r.owner!==game.active&&game.intel[game.active]<=0)continue;const a=position(site(r.from).c,site(r.from).r),b=position(site(r.to).c,site(r.to).r);if(segmentDistance(x,y,a.x,a.y,b.x,b.y)<10)return{kind:'route',id:r.id};}return null;}
 function segmentDistance(x,y,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,t=clamp(((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-x1-t*dx,y-y1-t*dy);}
-function tileOwner(c,r){if(c<=3)return 'blue';if(c>=27)return 'red';if(c>=4&&c<=10)return null;if(c>=21&&c<=26)return 'red';let b=Infinity,d=Infinity;for(const s of euSites()){const x=hexDistance({c,r},s);if(s.owner==='blue')b=Math.min(b,x);else d=Math.min(d,x);}return b<=d?'blue':'red';}
-function tileIsWater(c,r){return c>=4&&c<=10||c>=0&&c<=3&&(r<=1||r>=12);}
+// Terrain map: two separated landmasses with a navigable sea lane between them.
+// A few irregular shoreline hexes ensure that ports sit visibly at the edge of land.
+const blueShore=[3,4,4,3,4,4,4,3,3,4,4,3,3];
+const europeanShore=[12,11,11,12,11,11,12,12,11,11,11,12,12];
+function tileIsWater(c,r){
+ if(c<0||c>=32||r<0||r>=13)return true;
+ if(c<=blueShore[r])return false;
+ return c<europeanShore[r];
+}
+function tileOwner(c,r){
+ if(tileIsWater(c,r))return null;
+ if(c<=blueShore[r])return 'blue';
+ if(c>=27)return 'red';
+ let b=Infinity,d=Infinity;
+ for(const s of euSites()){
+  const distance=hexDistance({c,r},s);
+  if(s.owner==='blue')b=Math.min(b,distance);else d=Math.min(d,distance);
+ }
+ return b<=d?'blue':'red';
+}
+function coastal(c,r){
+ if(tileIsWater(c,r))return false;
+ return [[c-1,r],[c+1,r],[c,r-1],[c,r+1]].some(([x,y])=>tileIsWater(x,y));
+}
 function hexDraw(ctx,x,y,fill,stroke){ctx.beginPath();for(let k=0;k<6;k++){const ang=(k*60-30)*Math.PI/180;const xx=x+HEX*Math.cos(ang),yy=y+HEX*Math.sin(ang);if(k===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=.8;ctx.stroke();}
 function drawMap(){const {w,h,dpr}=resizeCanvas(),canvas=$('mapCanvas'),ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.translate(w/2+ui.panX,h/2+ui.panY);ctx.scale(ui.zoom,ui.zoom);ctx.translate(-W/2,-H/2);
  ctx.fillStyle='#122431';ctx.fillRect(-100,-100,W+200,H+200);
  for(let r=0;r<13;r++)for(let c=0;c<32;c++){
-  const p=position(c,r),water=tileIsWater(c,r),owner=tileOwner(c,r),eu=c>=11&&c<=20;
+  const p=position(c,r),water=tileIsWater(c,r),owner=tileOwner(c,r),eu=!water&&c>=11&&c<=20;
   let fill=water?'#1c3a4b':owner==='blue'?'#315f77':'#76524e';
   if(water)fill=(c+r)%4===0?'#214253':'#1c3949';
   if(!water&&c>=21&&c<=26)fill=(c+r)%3===0?'#665c58':'#5d5856';
-  if(!water&&!eu&&c<=3)fill=(c+r)%3===0?'#325b69':'#365e6d';
+  if(!water&&c<=blueShore[r])fill=(c+r)%3===0?'#325b69':'#365e6d';
   if(eu)fill=owner==='blue'?((c+r)%3===0?'#426e83':'#396477'):((c+r)%3===0?'#8a615d':'#785551');
-  hexDraw(ctx,p.x,p.y,fill,'#142532');
-  if(c>=21&&c<=26&&((c*13+r*19)%11===0)){ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fillStyle='#b5a69655';ctx.fill();}
+  hexDraw(ctx,p.x,p.y,fill,coastal(c,r)?'#638c92':'#142532');
+  if(!water&&c>=21&&c<=26&&((c*13+r*19)%11===0)){ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fillStyle='#b5a69655';ctx.fill();}
  }
  // Subtle cartographic section labels.
- ctx.save();ctx.textAlign='center';ctx.fillStyle='#dbe6e473';ctx.font='700 22px Segoe UI,Arial';ctx.fillText('WESTERN REACH',335,45);ctx.fillText('EUROPEAN THEATRE',715,37);ctx.fillText('EASTERN WASTES',1085,45);ctx.restore();
+ ctx.save();ctx.textAlign='center';ctx.fillStyle='#dbe6e473';ctx.font='700 22px Segoe UI,Arial';ctx.fillText('BLUE HOMELAND',180,45);ctx.fillText('OPEN SEA',395,45);ctx.fillText('EUROPEAN THEATRE',715,37);ctx.fillText('EASTERN WASTES',1085,45);ctx.restore();
  const p=game.active;
  const drawArrowHead=(from,to,color,size=9)=>{
   const angle=Math.atan2(to.y-from.y,to.x-from.x);
@@ -579,13 +604,13 @@ function drawMap(){const {w,h,dpr}=resizeCanvas(),canvas=$('mapCanvas'),ctx=canv
  for(const s of game.sites){const pt=position(s.c,s.r),selected=ui.selected?.kind==='site'&&ui.selected?.id===s.id;const isHome=s.kind==='homeland',rad=isHome?18:15;const underSiege=game.offensives.some(o=>o.to===s.id);
   ctx.save();ctx.shadowColor='#0009';ctx.shadowBlur=12;ctx.fillStyle='#152834';ctx.beginPath();ctx.arc(pt.x,pt.y,rad,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=underSiege?'#e8bb78':(s.owner==='blue'?'#95c6ed':'#e4a5a0');ctx.lineWidth=selected?4:2.2;ctx.stroke();
   if(selected){ctx.beginPath();ctx.arc(pt.x,pt.y,rad+6,0,Math.PI*2);ctx.strokeStyle='#e7cf9a';ctx.lineWidth=1.4;ctx.stroke();}
-  ctx.fillStyle=underSiege?'#f3d06b':(s.owner==='blue'?'#a9d5f5':'#f0b7ad');ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=isHome?'bold 17px Segoe UI':'bold 15px Segoe UI';ctx.fillText(isHome?'⌂':s.kind==='port'?'⚓':s.kind==='fort'?'◆':'▣',pt.x,pt.y+1);
+  ctx.fillStyle=underSiege?'#f3d06b':(s.owner==='blue'?'#a9d5f5':'#f0b7ad');ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=isHome?'bold 17px Segoe UI':'bold 15px Segoe UI';ctx.fillText((s.id==='b_home'||s.id==='b_dock'||s.kind==='port')?'⚓':isHome?'⌂':s.kind==='fort'?'◆':'▣',pt.x,pt.y+1);
   const labelY=pt.y-rad-11;const label=s.name.toUpperCase();ctx.font='bold 11px Segoe UI,Arial';const tw=ctx.measureText(label).width;ctx.fillStyle='#0c1825d9';ctx.fillRect(pt.x-tw/2-6,labelY-10,tw+12,19);ctx.fillStyle='#eff0e4';ctx.fillText(label,pt.x,labelY);
   if(ui.tab==='siege'||s.owner===p||game.intel[p]>0){ctx.font='bold 10px monospace';ctx.fillStyle='#e4d5b7';ctx.fillText(String(s.troops),pt.x,pt.y+rad+13);}
   if(damageSite(s)>0){ctx.fillStyle='#f4a278';ctx.fillRect(pt.x+rad-2,pt.y-rad-4,6,6);}if(s.shield){ctx.strokeStyle='#b1d4b8';ctx.beginPath();ctx.arc(pt.x,pt.y,rad+3,Math.PI,Math.PI*2);ctx.stroke();}
   ctx.restore();
  }
- ctx.save();ctx.fillStyle='#c0d0c266';ctx.font='11px ui-monospace,monospace';ctx.fillText('HOME INDUSTRY',56,530);ctx.fillText('SEA CORRIDOR',240,530);ctx.fillText('FRONTLINE',655,550);ctx.fillText('CONTINENTAL APPROACH',925,530);ctx.restore();
+ ctx.save();ctx.fillStyle='#c0d0c266';ctx.font='11px ui-monospace,monospace';ctx.fillText('HOMELAND PORTS',56,530);ctx.fillText('MARITIME CORRIDOR',240,530);ctx.fillText('FRONTLINE',655,550);ctx.fillText('CONTINENTAL APPROACH',925,530);ctx.restore();
 }
 window.LOW_DEBUG_STATE = () => JSON.parse(JSON.stringify(game));
 init();
