@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Lines of War — Ledger Strategy Prototype</title>
+<style>
+:root{--bg:#0b121b;--panel:#111b26;--panel2:#152231;--panel3:#1c2b3a;--line:#273745;--line2:#344658;--text:#e5e9e7;--muted:#8b9aa5;--blue:#66a4d9;--red:#d47b76;--gold:#e8bb78;--accent:#b8cfbf;--green:#90c9a1;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--font:Inter,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.38;cursor:default}#app{min-height:100vh;display:flex;flex-direction:column}.topbar{height:78px;min-height:78px;background:#111c29;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;gap:18px}.brand{display:flex;align-items:center;gap:13px;min-width:235px}.mark{height:34px;width:34px;display:flex;gap:3px;align-items:center;transform:rotate(-13deg)}.mark span{background:#b1bcae;width:7px;height:22px;clip-path:polygon(0 0,100% 10%,100% 100%,0 85%)}.mark span:nth-child(2){height:33px;background:#d5d4bd}.mark span:nth-child(3){height:16px}.brand-title{font-weight:800;letter-spacing:2px;font-size:16px;white-space:nowrap}.brand-title em{font-size:12px;font-style:normal;font-weight:500;color:#93a3aa}.brand-sub{font-family:var(--mono);font-size:9px;letter-spacing:2.5px;color:#8199a8;margin-top:4px}.top-center{display:flex;align-items:center;gap:23px}.round-tag,.eyebrow,.mini-label{font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:#91a5ac}.round-tag{border:1px solid var(--line2);border-radius:3px;padding:8px 10px}.turn-label{display:flex;gap:10px;align-items:center}.turn-label b{font-size:12px;letter-spacing:1px}.turn-label small{font-family:var(--mono);font-size:9px;color:var(--muted)}.faction-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 13px #66a4d955}.faction-dot.red{background:var(--red);box-shadow:0 0 13px #d47b7655}.header-actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid var(--line2);border-radius:5px;color:var(--text);background:var(--panel3);padding:11px 13px;font-size:11px;letter-spacing:.7px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:11px;transition:filter .12s,border-color .12s}.btn:hover:not(:disabled){filter:brightness(1.15);border-color:#73909b}.btn.primary{background:#a8bea9;color:#0b1d21;border-color:#a8bea9;padding:12px 16px}.btn.warn{background:#764d45;color:#fff3ec;border-color:#976c5f}.btn.secondary{background:#223f53;border-color:#446981}.btn.ghost{background:transparent}.btn.small{font-size:10px;padding:8px 10px}.btn.full{width:100%;justify-content:space-between}.btn .arr{font-size:19px;font-weight:400;line-height:9px}.body-grid{flex:1;min-height:0;display:grid;grid-template-columns:262px minmax(0,1fr) 300px}.panel{background:var(--panel);min-height:0;display:flex;flex-direction:column}.leftpanel{padding:20px 15px 15px 18px;border-right:1px solid var(--line);overflow:auto}.rightpanel{border-left:1px solid var(--line);overflow:auto}.panel-title{display:flex;align-items:center;justify-content:space-between}.small-circle{width:24px;height:24px;background:#24527a;color:#d6edf9;border-radius:5px;text-align:center;line-height:24px;font-weight:700;font-size:12px}.small-circle.red{background:#783b3f;color:#ffdcda}.side-heading{font-size:21px;letter-spacing:1px;font-weight:800;margin-top:12px}.tiny{font-size:10.5px;line-height:1.55}.muted{color:var(--muted)}.stat-cards{display:grid;gap:8px;margin-top:22px}.stat-card{background:#172635;border:1px solid #293b49;border-radius:7px;padding:12px 13px}.stat-kicker{font-family:var(--mono);font-size:9px;letter-spacing:.9px;color:#a6b6bd;display:flex;justify-content:space-between;gap:5px}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.big-number{font-family:var(--mono);font-size:31px;line-height:1.25;letter-spacing:-1px;margin-top:8px;color:#e4ebea}.stat-foot{font-size:10px;color:#8e9ea7;margin-top:5px}.section-head{font-family:var(--mono);color:#a2b1b8;font-size:10px;letter-spacing:.8px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:16px 0 9px;margin-bottom:9px}.city-pips{display:flex;gap:5px}.city-pips span{flex:1;height:9px;border-radius:2px;background:var(--blue)}.city-pips span.red{background:var(--red)}.explanation{margin:9px 0 0}.flow-list{display:grid;gap:6px}.flow-entry{background:#172430;border:1px solid #27394a;border-radius:5px;padding:9px;cursor:pointer}.flow-entry:hover{border-color:#5886a1}.flow-name{display:flex;justify-content:space-between;gap:4px;font-size:11px;font-weight:650}.flow-sub{font-size:10px;color:#94a6ae;margin-top:4px}.flow-chip{font-family:var(--mono);color:#c0d4d3;font-size:9px;white-space:nowrap}.flow-sub em{color:#d5b888;font-style:normal}.empty-message{font-size:10px;color:#7d909a;border:1px dashed #344453;border-radius:5px;padding:12px}.bottom-left{margin-top:auto;padding-top:16px;display:grid;gap:8px}.map-area{min-width:0;background:#0d1823;display:flex;flex-direction:column;overflow:hidden}.map-top{height:82px;min-height:82px;padding:20px 22px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}.map-head-title{font-size:22px;font-weight:740;letter-spacing:-.4px;margin-top:7px}.map-head-title .muted{font-size:15px;font-weight:400}.map-bullet{font-weight:100;color:#456e81;margin:0 4px}.map-controls{display:flex;gap:6px}.icon-btn{width:32px;height:32px;border:1px solid #2e4252;border-radius:5px;background:#1a2a38;color:#bacbd1;font-size:17px}.icon-btn:hover{background:#253e51}#mapFrame{position:relative;flex:1;min-height:340px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#1d3445 0%,#101f2d 56%,#0f1d29 100%);border-top:1px solid #263844;border-bottom:1px solid #263844}#mapCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}.map-hint{position:absolute;bottom:13px;left:17px;color:#a8b9c2;background:#0c1926cc;border:1px solid #2e4756;padding:8px 10px;font-family:var(--mono);font-size:9px;letter-spacing:.5px;pointer-events:none;border-radius:4px}.map-hint span{color:#779ab0;margin:0 4px}.map-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--line)}.legend{display:flex;flex-wrap:wrap;gap:12px;font-family:var(--mono);font-size:9px;color:#9eb1b8}.legend span{display:flex;align-items:center;gap:6px}.sq{width:9px;height:9px;display:inline-block;background:var(--blue);border-radius:1px}.sq.red{background:var(--red)}.route-sym{width:16px;border-top:2px dashed #d1bb84;display:inline-block}.star-sym{color:#d4d1b5;font-size:12px}.bottom-strip{min-height:116px;max-height:146px;overflow:auto;padding:12px 20px 13px}.strip-heading{display:flex;justify-content:space-between;padding-bottom:9px}.event-feed{display:grid;gap:6px}.event-line{display:flex;gap:9px;font-size:11px;color:#b3c4c9;align-items:flex-start}.event-line .time{color:#7493a3;font-family:var(--mono);font-size:9px;white-space:nowrap;margin-top:2px}.event-line.bad{color:#e6a9a0}.event-line.good{color:#a7d4b3}.tabs{display:flex;padding:18px 15px 0;gap:7px;border-bottom:1px solid var(--line)}.tab{background:none;color:#8298a3;border:0;border-bottom:2px solid transparent;font-family:var(--mono);letter-spacing:.7px;font-size:10px;padding:10px 10px 13px;font-weight:650}.tab.active{color:#e0e5dd;border-color:#bbc9b5}.tab-body{padding:18px 16px 10px;flex:1;min-height:340px}.section-kicker{font-family:var(--mono);font-size:10px;color:#839daa;letter-spacing:1.4px}.detail-title{font-size:23px;font-weight:760;margin:10px 0 5px;letter-spacing:-.3px}.detail-desc{font-size:11px;color:#92aab2;line-height:1.55}.detail-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:19px 0 13px}.detail-stat{background:#192a38;padding:12px;border:1px solid #2b4150;border-radius:6px}.detail-stat b{display:block;font-family:var(--mono);font-size:19px;margin:6px 0 3px}.detail-stat span{font-size:10px;color:#90a7ae}.detail-section{border-top:1px solid #2d3d49;padding-top:16px;margin-top:16px}.detail-section h4{margin:0 0 9px;font-size:11px;color:#b8c8c9;letter-spacing:.5px}.helper{font-size:11px;color:#8da2ad;line-height:1.55;margin:9px 0 13px}.metric-row{display:flex;justify-content:space-between;padding:7px 0;gap:8px;border-bottom:1px solid #263745;font-size:11px}.metric-row strong{font-family:var(--mono);font-weight:550}.small-actions{display:grid;gap:8px;margin-top:13px}.small-actions.two{grid-template-columns:1fr 1fr}.control-label{font-family:var(--mono);font-size:10px;color:#a7b9bf;letter-spacing:.6px;display:block;margin:11px 0 5px}select,input[type=number]{width:100%;padding:9px;background:#111e2c;border:1px solid #405061;color:var(--text);border-radius:4px}.route-builder{border:1px solid #507b8e;background:#172b39;padding:12px;border-radius:6px;margin-top:13px}.cost-text{color:#d9bb8d;font-family:var(--mono);font-size:10px;margin-top:8px}.tech-card{border:1px solid #2e4352;background:#152432;border-radius:7px;padding:13px;margin-bottom:9px}.tech-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.tech-name{font-size:13px;font-weight:700}.tech-icon{font-size:16px;margin-right:7px}.tech-desc{font-size:10.5px;color:#9eb0b6;line-height:1.5;margin:7px 0 11px}.tech-foot{display:flex;justify-content:space-between;align-items:center;gap:7px}.tech-cost{font-family:var(--mono);font-size:10px;color:#e6c38c}.unlocked{font-size:10px;color:#9bd1ad}.right-bottom{border-top:1px solid var(--line);margin:8px 16px 18px;padding-top:14px}.mini-label{margin-bottom:6px}.route-detail{margin-top:12px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);border:1px solid #6b8b90;color:#d4f0df;background:#1d3843;box-shadow:0 15px 40px #0008;z-index:20;padding:11px 16px;font-size:12px;border-radius:5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}.modal-backdrop{position:fixed;inset:0;background:#080f17d9;display:flex;align-items:center;justify-content:center;z-index:10;padding:20px;backdrop-filter:blur(5px)}.modal-backdrop.hidden{display:none}.modal{width:min(510px,95vw);max-height:85vh;overflow-y:auto;background:#172633;border:1px solid #496071;box-shadow:0 25px 100px #000b;border-radius:10px;padding:28px}.modal h2{font-size:24px;letter-spacing:-.4px;margin:8px 0 12px}.modal p{font-size:12px;color:#afc0c8;line-height:1.65}.modal .eyebrow{color:#a6c4bd}.modal .btn{margin-top:18px}.modal .modal-line{border-top:1px solid #334c5a;padding:11px 0;font-size:12px}.modal .modal-line strong{float:right;color:#e3c391}.report-summary{font-size:15px;color:#d8e4e3;margin:16px 0}.report-player{font-size:12px;color:#9ec3d5;letter-spacing:1px;margin:16px 0 6px}.report-player.red{color:#dca5a1}.summary-table{width:100%;border-collapse:collapse;font-size:11px}.summary-table th,.summary-table td{text-align:left;border-bottom:1px solid #30424e;padding:9px 4px}.summary-table th{color:#91a7ad;font-weight:550}.summary-table td:last-child{text-align:right;font-family:var(--mono)}.win{color:#edd8a4} @media(max-width:1150px){.body-grid{grid-template-columns:220px minmax(0,1fr) 260px}.leftpanel{padding:14px}.rightpanel .tab-body{padding:12px}.top-center{gap:9px}.header-actions .small{display:none}.map-footer>.muted{display:none}}@media(max-width:900px){.topbar{height:auto;min-height:70px;padding:12px;flex-wrap:wrap}.brand{min-width:0}.body-grid{display:flex;flex-direction:column}.map-area{min-height:550px;order:0}.leftpanel{order:1;border:0;border-top:1px solid var(--line);padding:15px}.rightpanel{order:2;border:0;border-top:1px solid var(--line)}.stat-cards{grid-template-columns:1fr 1fr}.flow-list{grid-template-columns:1fr 1fr}.map-top{height:76px;min-height:76px}.map-area #mapFrame{min-height:390px}.rightpanel .tab-body{min-height:unset}.top-center{order:3;width:100%;justify-content:center}.brand-title{font-size:13px}.brand-sub{font-size:8px}.header-actions{margin-left:auto}.map-footer{padding:10px}.bottom-strip{min-height:100px}.right-bottom{display:none}}
+
+/* Debug-only siege inspector — intentionally excluded from normal player information. */
+.tabs{gap:2px}.tab{padding:10px 6px 13px;flex:1;white-space:nowrap}.tab[data-tab="siege"]{color:#d8b881}.tab[data-tab="siege"].active{border-bottom-color:#d8b881;color:#f2d6a0}
+.debug-banner{background:#332c23;border:1px solid #736146;color:#e4c793;border-radius:6px;padding:10px 11px;margin:12px 0;font:10px/1.5 var(--mono);letter-spacing:.35px}
+.siege-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.siege-stat{background:#182b3a;border:1px solid #345063;border-radius:6px;padding:12px 10px;min-width:0}
+.siege-stat .label{display:block;color:#9eb4bf;font:9px/1.4 var(--mono);letter-spacing:.5px;text-transform:uppercase}
+.siege-stat .value{display:block;margin:6px 0 3px;color:#f0ede3;font:700 23px/1.2 var(--mono)}
+.siege-stat .note{font-size:10px;color:#90a6b0;line-height:1.35}
+.siege-progress{height:11px;background:#293b4a;border-radius:10px;overflow:hidden;margin:6px 0}.siege-progress>span{display:block;height:100%;background:#79aeca;border-radius:10px}
+.siege-progress.red>span{background:#d47b76}.siege-table{width:100%;border-collapse:collapse;font:10px/1.5 var(--mono);margin:9px 0 14px}
+.siege-table th{text-align:left;color:#93acb6;font-size:9px;font-weight:600;letter-spacing:.35px;padding:8px 4px;border-bottom:1px solid #405363}
+.siege-table td{padding:8px 4px;border-bottom:1px solid #263a4a;vertical-align:top}.siege-table td:last-child,.siege-table th:last-child{text-align:right}
+.siege-status{font-size:10px;color:#b4cad3;line-height:1.5}.siege-subhead{font-size:11px;font-weight:700;color:#e2e8de;margin:16px 0 6px}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><div class="mark"><span></span><span></span><span></span></div><div><div class="brand-title">LINES <em>OF</em> WAR</div><div class="brand-sub">A STRATEGY OF SUPPLY</div></div></div>
+    <div class="top-center"><span class="round-tag" id="roundLabel">ROUND 01</span><div class="turn-label" id="turnLabel"><span class="faction-dot blue"></span><b>BLUE COMMAND</b><small>YOUR ORDERS</small></div></div>
+    <div class="header-actions"><button class="btn ghost small" id="guideBtn">HOW TO PLAY</button><button class="btn ghost small" id="resetBtn">NEW GAME</button><button class="btn primary" id="endBtn">EXECUTE TURN <span class="arr">→</span></button></div>
+  </header>
+  <div class="body-grid">
+    <aside class="leftpanel panel">
+      <div class="panel-title"><span class="eyebrow">01 / NATIONAL ECONOMY</span><span class="small-circle" id="factionSymbol">B</span></div>
+      <div class="side-heading" id="empireName">BLUE COMMAND</div><div class="muted tiny" id="empireSub">Maritime homeland · Atlantic logistics</div>
+      <div class="stat-cards">
+        <div class="stat-card"><div class="stat-kicker">MILITARY POINTS <span class="mono" id="mpIncome">+0 / turn</span></div><div class="big-number" id="mpValue">100</div><div class="stat-foot">Available for missions &amp; research</div></div>
+        <div class="stat-card"><div class="stat-kicker">HOMELAND SOLDIERS <span class="mono" id="homeIncome">+80 / turn</span></div><div class="big-number" id="homeValue">120</div><div class="stat-foot">Must be shipped to the front</div></div>
+      </div>
+      <div class="section-head"><span>EUROPEAN CONTROL</span><span class="mono" id="controlText">3 / 6</span></div>
+      <div class="city-pips" id="cityPips"></div>
+      <div class="muted tiny explanation">Control every strategic European city to win. Empty hexes follow the nearest garrison.</div>
+      <div class="section-head"><span>ACTIVE SUPPLY FLOWS</span><span class="mono" id="routeCount">0</span></div>
+      <div id="flowList" class="flow-list"></div>
+      <div class="section-head"><span>ACTIVE OFFENSIVES</span><span class="mono" id="offenseCount">0</span></div>
+      <div id="offenseList" class="flow-list"></div>
+      <div class="bottom-left"><button class="btn ghost small full" id="ledgerBtn">VIEW TURN LEDGER <span>↗</span></button><div class="muted tiny">Local two-player · no accounts · auto-save</div></div>
+    </aside>
+    <main class="map-area">
+      <div class="map-top"><div class="map-heading"><span class="eyebrow">THE CONTINENTAL THEATRE</span><div class="map-head-title">The Long Front <span class="map-bullet">•</span> <span class="muted">Operational map</span></div></div><div class="map-controls"><button class="icon-btn" id="zoomOut" title="Zoom out">−</button><button class="icon-btn" id="fitMap" title="Fit map">⌖</button><button class="icon-btn" id="zoomIn" title="Zoom in">+</button></div></div>
+      <div id="mapFrame"><canvas id="mapCanvas" aria-label="Interactive hex map with strategic sites and routes"></canvas><div class="map-hint" id="mapHint">SELECT A CITY OR A SUPPLY LINE TO INSPECT <span>·</span> DRAG TO PAN <span>·</span> SCROLL TO ZOOM</div></div>
+      <div class="map-footer"><div class="legend"><span><i class="sq blue"></i> BLUE</span><span><i class="sq red"></i> RED</span><span><i class="route-sym"></i> SUPPLY FLOW</span><span><i class="star-sym">◆</i> STRATEGIC SITE</span></div><div class="muted tiny">A route is a FIFO ledger, not an individual vehicle.</div></div>
+      <div class="bottom-strip"><div class="strip-heading"><span class="eyebrow">SITUATION REPORT</span><span class="mono" id="reportTime">TURN 01</span></div><div id="eventFeed" class="event-feed"></div></div>
+    </main>
+    <aside class="rightpanel panel">
+      <div class="tabs"><button class="tab active" data-tab="inspect">INSPECT</button><button class="tab" data-tab="operations">OPERATIONS</button><button class="tab" data-tab="research">R&amp;D</button><button class="tab" data-tab="siege" title="Developer testing view — not part of player information">SIEGE TEST</button></div>
+      <div class="tab-body" id="tabContent"></div>
+      <div class="right-bottom"><div class="mini-label">DESIGN PRINCIPLE</div><div class="muted tiny">Production → allocation → FIFO transit → receipt → battle. Missions change the modifiers, not the ledger.</div></div>
+    </aside>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<div id="modalBackdrop" class="modal-backdrop hidden"><div class="modal" id="modalContent"></div></div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const col = {blue:'#69a9d9',red:'#d77974'};
+const W=1390, H=580, HEX=22, XSTEP=Math.sqrt(3)*HEX, YSTEP=HEX*1.5;
+const siteDefs=[
+ ['b_home','Asteria',2,6,'blue','homeland',80,70,120],
+ ['b_port','Harbor Nine',12,4,'blue','port',8,12,70],
+ ['b_city','Ironwick',14,9,'blue','city',12,14,80],
+ ['b_fort','Veyr',15,5,'blue','fort',4,9,85],
+ ['r_fort','Tarn',17,6,'red','fort',4,9,85],
+ ['r_city','Morrow',19,3,'red','city',12,14,80],
+ ['r_port','Blackwater',20,9,'red','port',8,12,70],
+ ['r_home','Vostok',29,6,'red','homeland',80,70,120]
+];
+const techs={recon:{name:'Orbital reconnaissance',cost:60,icon:'◉',desc:'Unlock satellite sweeps. Reveal opponent inventories and supply corridors for two of your turns.'},bomber:{name:'Strategic bombers',cost:90,icon:'✈',desc:'Unlock temporary bombing missions against revealed logistics corridors and European facilities.'},defense:{name:'Air defence systems',cost:70,icon:'⛨',desc:'Protect a selected friendly facility from bombing damage for three turns.'},reach:{name:'Extended-range bombers',cost:110,icon:'⌁',desc:'Permit bombing the enemy homeland. Requires Strategic bombers.',requires:'bomber'}};
+const emptyGame = () => ({
+ version:1,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
+ routes:[],offensives:[],mods:[],pending:[],tech:{blue:[],red:[]},cooldowns:{blue:{recon:0,bomber:0},red:{recon:0,bomber:0}},intel:{blue:0,red:0},events:[{t:0,kind:'',msg:'Both command economies mobilized. Configure your flows and secure Europe.'}],lastLedger:{blue:[],red:[]},siteAudits:{blue:{},red:{}},siegeEvents:{},winner:null,ids:1
+ });
+let game;
+const ui={tab:'inspect',selected:{kind:'site',id:'b_home'},siegeCity:'r_fort',routeOrigin:null,routeDest:null,routeRate:30,routePriority:5,offenseRate:35,offenseSource:null,drag:false,down:null,panX:0,panY:0,zoom:1,initialized:false,hover:null};
+const site=id=>game.sites.find(s=>s.id===id);
+const route=id=>game.routes.find(s=>s.id===id);
+const ownSites=p=>game.sites.filter(s=>s.owner===p);
+const european=s=>s.kind!=='homeland';
+const euSites=()=>game.sites.filter(european);
+const owns=p=>euSites().filter(s=>s.owner===p).length;
+const opponent=p=>p==='blue'?'red':'blue';
+const ownerName=p=>p==='blue'?'BLUE':'RED';
+const mpIncome=p=>ownSites(p).reduce((sum,s)=>sum+s.mpProd,0);
+const home=p=>site(p==='blue'?'b_home':'r_home');
+const money=v=>Math.floor(v).toLocaleString('en-US');
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const hexDistance=(a,b)=>{
+  // Convert odd-r offset coordinates into cube coordinates.
+  const aQ=a.c-(a.r-(a.r&1))/2,bQ=b.c-(b.r-(b.r&1))/2;
+  const dq=aQ-bQ, dr=a.r-b.r;
+  return Math.max(Math.abs(dq),Math.abs(dr),Math.abs(dq+dr));
+};
+const position=(c,r)=>({x:60+c*XSTEP+(r%2)*XSTEP/2,y:66+r*YSTEP});
+const transit=(a,b)=>Math.max(1,Math.ceil(hexDistance(a,b)/4));
+const escapeText=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nextId=(type)=>type+'_'+(game.ids++);
+function addRoute(owner,from,to,rate,priority=5){const a=site(from),b=site(to);if(!a||!b||a.owner!==owner||b.owner!==owner||from===to)return null;
+ const id=nextId('route'),length=transit(a,b);const obj={id,owner,from,to,rate,priority,duration:length,queue:Array(length).fill(0)};game.routes.push(obj);return obj;}
+function addEvent(msg,kind=''){game.events.unshift({t:game.turn,kind,msg});game.events=game.events.slice(0,22);}
+function initialRoutes(){
+ addRoute('blue','b_home','b_port',36,1);addRoute('blue','b_home','b_city',26,2);addRoute('blue','b_port','b_fort',24,1);
+ addRoute('red','r_home','r_port',36,1);addRoute('red','r_home','r_city',26,2);addRoute('red','r_port','r_fort',24,1);
+}
+const save=()=>{try{localStorage.setItem('lines-of-war-v1',JSON.stringify(game));}catch(e){}};
+function init(){
+ let stored;try{stored=JSON.parse(localStorage.getItem('lines-of-war-v1')||'null');}catch(e){}
+ if(stored&&stored.version===1&&Array.isArray(stored.sites)&&stored.sites.length===8){game=stored;} else{game=emptyGame();initialRoutes();}
+ game.siteAudits ||= {blue:{},red:{}};game.siegeEvents ||= {};
+ if(!site(ui.selected.id)) ui.selected={kind:'site',id:home(game.active).id};
+ setupEvents();fitMap();render();
+ if(!stored) showGuide(true);
+}
+function canUseTech(id,p=game.active){return game.tech[p].includes(id);}
+function baseModifier(targetType,id){const total=game.mods.filter(m=>m.type===targetType&&m.id===id).reduce((s,m)=>s+m.strength,0);return clamp(total,0,.85);}
+function damageSite(s){let dmg=baseModifier('site',s.id);if(s.shield>0)dmg*=.4;return dmg;}
+function routeStock(rt){return rt.queue.reduce((a,b)=>a+b,0);}
+function upkeep(rt){return Math.max(1,Math.ceil(rt.rate/20)+Math.floor(rt.duration/2));}
+function takeSoldiers(s,v,ledger,label){const n=Math.min(s.troops,Math.max(0,Math.floor(v)));s.troops-=n;if(n>0)ledger.push({desc:label,change:-n,where:s.name});return n;}
+function progressTurn(p){
+ const ledger=[],summary=[],h=home(p);let production=0,spentMP=0;
+ // Developer siege diagnostics: snapshots are read-only observations, never used to resolve turns.
+ const audit={};for(const s of ownSites(p))audit[s.id]={turn:game.turn,opening:s.troops,produced:0,arrived:0,received:0,overflow:0,garrison:0,offensiveSpent:0,closing:null,byRoute:{}};
+ // PHASE 1: production. Only current-owner stocks are written to.
+ for(const s of ownSites(p)){
+   const efficiency=s.occupation>0?.5:1;
+   const realized=Math.floor((s.prod+(s.mobilization||0))*(1-damageSite(s))*efficiency);
+   s.mobilization=0;
+   const capacity=s.kind==='homeland'?400:220;
+   const made=Math.min(realized,Math.max(0,capacity-s.troops));
+   s.troops+=made;production+=made;if(audit[s.id])audit[s.id].produced=made;
+   if(made)ledger.push({desc:'Production',where:s.name,change:made});
+   if(s.occupation>0)s.occupation--;
+ }
+ const income=ownSites(p).reduce((v,s)=>v+Math.floor(s.mpProd*(1-damageSite(s))),0);
+ game.mp[p]=Math.min(250,game.mp[p]+income);
+ summary.push(`Industrial income +${income} MP · Produced ${production} soldiers.`);
+ // PHASE 2: allocate from each source in player-defined priority; immediately debit ledger.
+ const mine=game.routes.filter(r=>r.owner===p).sort((a,b)=>a.priority-b.priority||a.id.localeCompare(b.id));
+ for(const r of mine){
+   const src=site(r.from),dest=site(r.to);if(!src||!dest||src.owner!==p||dest.owner!==p)continue;
+   const cost=upkeep(r),hurt=baseModifier('route',r.id);
+   const limit=Math.floor(r.rate*(1-hurt));
+   if(game.mp[p]<cost){summary.push(`${src.name} → ${dest.name}: insufficient MP for transport.`);continue;}
+   const loaded=takeSoldiers(src,limit,ledger,`Load ${src.name} → ${dest.name}`);
+   if(loaded>0){r.queue[r.queue.length-1]+=loaded;game.mp[p]-=cost;spentMP+=cost;}
+ }
+ // PHASE 3: move one tick through every FIFO. All receipts are held pending until routes finish.
+ const receipts={};let delivered=0,intercepted=0;
+ for(const r of mine){
+   if(!r.queue||!r.queue.length)continue;
+   const arriving=r.queue.shift();r.queue.push(0);
+   const hit=baseModifier('route',r.id);
+   const survived=Math.floor(arriving*(1-hit));
+   const losses=arriving-survived;intercepted+=losses;
+   if(losses)ledger.push({desc:`Interdiction loss on ${site(r.to)?.name||'route'}`,where:'Transit',change:-losses});
+   if(site(r.to)?.owner===p){receipts[r.to]=(receipts[r.to]||0)+survived;delivered+=survived;if(audit[r.to]){audit[r.to].arrived+=survived;audit[r.to].byRoute[r.id]=survived;}}
+   else if(survived) ledger.push({desc:'Cargo lost: destination occupied',where:'Transit',change:-survived});
+ }
+ for(const [id,n] of Object.entries(receipts)){const s=site(id),before=s.troops;s.troops=Math.min(s.kind==='homeland'?400:220,s.troops+n);const accepted=s.troops-before;if(audit[id]){audit[id].received=accepted;audit[id].overflow=n-accepted;}if(accepted)ledger.push({desc:'Arrived shipments',where:s.name,change:accepted});if(n>accepted)ledger.push({desc:'Delivery overflow (storage full)',where:s.name,change:-(n-accepted)});}
+ // PHASE 4: garrison upkeep and persistent attack flows.
+ let maintenance=0;
+ for(const s of ownSites(p).filter(european)){
+   const used=takeSoldiers(s,2,ledger,'Garrison maintenance');maintenance+=used;if(audit[s.id])audit[s.id].garrison+=used;
+ }
+ const offensives=game.offensives.filter(o=>o.owner===p).slice();
+ for(const o of offensives){
+   const src=site(o.from),tgt=site(o.to);
+   if(!src||!tgt||src.owner!==p||tgt.owner===p){game.offensives=game.offensives.filter(x=>x.id!==o.id);continue;}
+   const defenderBefore=tgt.troops,progressBefore=o.progress;
+   const invested=takeSoldiers(src,o.rate,ledger,`Offensive against ${tgt.name}`);
+   if(audit[src.id])audit[src.id].offensiveSpent+=invested;
+   const defenders=takeSoldiers(tgt,Math.min(22,Math.ceil(invested*.9)),ledger,`Defense of ${tgt.name}`);
+   const effectiveDefense=defenders*1.15+(defenders>0?5:0);
+   const momentum=invested-effectiveDefense;
+   o.progress=clamp(o.progress+(momentum>=0?momentum:-Math.min(16,Math.abs(momentum)*.5)),0,100);
+   const history=game.siegeEvents[tgt.id] ||= [];
+   history.unshift({turn:game.turn,attacker:p,from:src.id,offensiveId:o.id,requested:o.rate,committed:invested,defended:defenders,defenderBefore,defenderAfter:tgt.troops,progressBefore,progressAfter:o.progress,delta:o.progress-progressBefore});
+   if(history.length>24)history.length=24;
+   if(invested>0)summary.push(`${src.name} → ${tgt.name}: ${invested} attack / ${defenders} defend · assault ${Math.round(o.progress)}%.`);
+   if(o.progress>=100){captureCity(tgt,p,summary,ledger);}
+ }
+ if(intercepted)summary.push(`${intercepted} soldiers lost to supply interdiction.`);
+ summary.push(`Routes delivered ${delivered} soldiers · ${spentMP} MP transport cost · ${maintenance} garrison upkeep.`);
+ // PHASE 5: time advances. An attack received last turn affects exactly this player's cycle.
+ for(const m of game.mods){const target=m.type==='site'?site(m.id):route(m.id);if(target&&target.owner===p)m.turns--;}
+ game.mods=game.mods.filter(m=>m.turns>0);
+ for(const s of ownSites(p))if(s.shield>0)s.shield--;
+ if(game.intel[p]>0)game.intel[p]--;
+ for(const kind of ['recon','bomber'])if(game.cooldowns[p][kind]>0&&!ui.usedMission?.[kind])game.cooldowns[p][kind]--;
+ ui.usedMission={};
+ for(const s of ownSites(p))if(audit[s.id])audit[s.id].closing=s.troops;game.siteAudits[p]=audit;
+ game.lastLedger[p]=ledger;
+ addEvent(`${ownerName(p)}: ${summary[0]} Delivery ${delivered}, transport cost ${spentMP}.`);
+ return summary;
+}
+function captureCity(tgt,p,summary,ledger){
+ const prior=tgt.owner;tgt.owner=p;tgt.troops=15;tgt.occupation=2;tgt.shield=0;
+ // Flows attached to a captured node are retired: remaining goods are lost, never duplicated.
+ const stranded=game.routes.filter(r=>r.from===tgt.id||r.to===tgt.id);
+ for(const r of stranded){const lost=routeStock(r);if(lost)ledger.push({desc:'Route abandoned on capture',where:'Transit',change:-lost});}
+ game.routes=game.routes.filter(r=>r.from!==tgt.id&&r.to!==tgt.id);
+ game.offensives=game.offensives.filter(o=>o.from!==tgt.id&&o.to!==tgt.id);
+ game.mods=game.mods.filter(m=>!(m.type==='site'&&m.id===tgt.id)&&!(m.type==='route'&&!game.routes.some(r=>r.id===m.id)));
+ summary.push(`${ownerName(p)} CAPTURED ${tgt.name}. Its industry joins the new owner after recovery.`);
+ addEvent(`${ownerName(p)} captured ${tgt.name}. Routes connected to the city were severed.`,'good');
+ if(owns(p)===euSites().length){game.winner=p;}
+}
+function resolveMissions(aggressor,defender){
+ const reports=[];const launch=game.pending.filter(m=>m.owner===aggressor);
+ for(const mission of launch){
+   const target=mission.type==='site'?site(mission.id):route(mission.id);
+   if(!target||target.owner!==defender){reports.push('Mission cancelled: target is no longer hostile.');continue;}
+   const protection=mission.type==='site'&&target.shield>0;
+   const strength=protection?.22:.50;
+   game.mods.push({id:nextId('modifier'),type:mission.type,id:mission.id,strength,turns:2,source:aggressor});
+   reports.push(`${target.name||`${site(target.from).name} → ${site(target.to).name}`}: ${Math.round(strength*100)}% ${mission.type==='route'?'shipment capacity and cargo loss':'production'} penalty for 2 turns${protection?' (air defence mitigated damage)':''}.`);
+   addEvent(`${ownerName(aggressor)} bombed ${mission.type==='site'?target.name:'a strategic supply route'}.`,'bad');
+ }
+ game.pending=game.pending.filter(m=>m.owner!==aggressor);
+ return reports;
+}
+function endTurn(){if(game.winner){showWinner();return;}
+ const p=game.active,enemy=opponent(p),summary=progressTurn(p),attacks=resolveMissions(p,enemy);
+ game.active=enemy;game.turn++;
+ if(ui.tab!=='siege'){ui.selected={kind:'site',id:home(enemy).id};ui.tab='inspect';}ui.routeOrigin=null;ui.routeDest=null;
+ if(game.winner)showWinner();else showHandover(p,enemy,summary,attacks);
+ save();render();
+}
+function showHandover(p,enemy,summary,attacks){
+ modal(`<div class="eyebrow">TURN ${String(game.turn-1).padStart(2,'0')} RESOLVED</div><h2>${ownerName(p)} command report</h2><div class="report-summary">The ledgers have closed. The opposing command now receives the effects of your operations.</div><div class="report-player">ACCOUNTING RECAP</div>${summary.map(a=>`<div class="modal-line">${escapeText(a)}</div>`).join('')}<div class="report-player red">STRATEGIC MISSIONS</div>${(attacks.length?attacks:['No new enemy infrastructure strikes.']).map(a=>`<div class="modal-line">${escapeText(a)}</div>`).join('')}<button class="btn primary full" data-action="close-modal">BEGIN ${ownerName(enemy)} TURN <span>→</span></button>`);
+}
+function showWinner(){modal(`<div class="eyebrow">CAMPAIGN COMPLETE</div><h2 class="win">${ownerName(game.winner)} VICTORY</h2><p>Every strategic city in the European theatre is under ${ownerName(game.winner).toLowerCase()} control. The enemy's continental position has collapsed.</p><p>This is the end of the playable prototype. Start a new game to test another strategy.</p><button class="btn primary full" data-action="new-game">NEW CAMPAIGN <span>→</span></button>`);}
+function modal(content){$('modalContent').innerHTML=content;$('modalBackdrop').classList.remove('hidden');}
+function closeModal(){$('modalBackdrop').classList.add('hidden');}
+function showGuide(first=false){modal(`<div class="eyebrow">${first?'WELCOME COMMANDER':'FIELD MANUAL'} / PROTOTYPE 0.2</div><h2>Win the war behind the war.</h2><p><b>Objective:</b> capture all six strategic European cities. Blue's industry is across the ocean; Red's is across the eastern wasteland.</p><p><b>Each turn:</b> inspect the board, establish supply flows, commit sustained offensives, and spend military points on research and air missions. Click <b>Execute Turn</b> to run the sequential ledger.</p><div class="modal-line"><b>1.</b> Factories produce soldiers and military points.</div><div class="modal-line"><b>2.</b> Supply routes load available soldiers in priority order, travel through FIFO queues, and deliver to other warehouses.</div><div class="modal-line"><b>3.</b> Offensives consume attackers and defenders every turn until a city falls.</div><div class="modal-line"><b>4.</b> Bombing missions resolve at the opponent's next turn boundary, reducing production or logistics for two turns.</div><p>Click a friendly city to configure flows. Click an enemy city to establish an offensive. Research bombers and reconnaissance under R&amp;D.</p><button class="btn primary full" data-action="close-modal">${first?'BEGIN CAMPAIGN':'RETURN TO MAP'} <span>→</span></button>`);}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2800);}
+function render(){renderHeader();renderLeft();renderRight();drawMap();save();}
+function renderHeader(){const p=game.active,tl=$('turnLabel');$('roundLabel').textContent='ROUND '+String(Math.ceil(game.turn/2)).padStart(2,'0');tl.innerHTML=`<span class="faction-dot ${p}"></span><b>${ownerName(p)} COMMAND</b><small>YOUR ORDERS</small>`;$('endBtn').disabled=!!game.winner;$('reportTime').textContent='TURN '+String(game.turn).padStart(2,'0');}
+function renderLeft(){const p=game.active;
+ $('empireName').textContent=ownerName(p)+' COMMAND';$('empireSub').textContent=p==='blue'?'Maritime homeland · Western sea lanes':'Continental homeland · Eastern rail corridor';$('factionSymbol').textContent=p==='blue'?'B':'R';$('factionSymbol').className='small-circle '+p;
+ $('mpValue').textContent=money(game.mp[p]);$('mpIncome').textContent='+'+mpIncome(p)+' / turn';$('homeValue').textContent=money(home(p).troops);$('homeIncome').textContent='+'+Math.floor(home(p).prod*(1-damageSite(home(p))))+' / turn';$('controlText').textContent=owns(p)+' / '+euSites().length;
+ $('cityPips').innerHTML=euSites().map(s=>`<span title="${escapeText(s.name)}" class="${s.owner==='red'?'red':''}"></span>`).join('');
+ const routes=game.routes.filter(r=>r.owner===p).sort((a,b)=>a.priority-b.priority);
+ $('routeCount').textContent=routes.length;
+ $('flowList').innerHTML=routes.length?routes.map((r,i)=>`<div class="flow-entry" data-select-route="${r.id}"><div class="flow-name"><span>${escapeText(site(r.from).name)} <span class="muted">→</span> ${escapeText(site(r.to).name)}</span><span class="flow-chip">#${r.priority}</span></div><div class="flow-sub">${r.rate}/turn · ${r.duration}t transit · <em>${routeStock(r)} moving</em></div></div>`).join(''):'<div class="empty-message">No active routes. Select a friendly warehouse to create one.</div>';
+ const ofs=game.offensives.filter(o=>o.owner===p);$('offenseCount').textContent=ofs.length;
+ $('offenseList').innerHTML=ofs.length?ofs.map(o=>`<div class="flow-entry" data-select-siege="${o.to}"><div class="flow-name"><span>${escapeText(site(o.from)?.name||'?')} → ${escapeText(site(o.to)?.name||'?')}</span><span class="flow-chip">${Math.round(o.progress)}%</span></div><div class="flow-sub">${o.rate} soldiers committed / turn · <em>click to debug siege</em></div></div>`).join(''):'<div class="empty-message">No offensives underway. Select a nearby enemy city.</div>';
+ $('eventFeed').innerHTML=game.events.slice(0,4).map(e=>`<div class="event-line ${e.kind}"><span class="time">T${String(e.t).padStart(2,'0')}</span><span>${escapeText(e.msg)}</span></div>`).join('');
+}
+function renderRight(){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===ui.tab));const el=$('tabContent');if(ui.tab==='research')el.innerHTML=researchHtml();else if(ui.tab==='operations')el.innerHTML=operationsHtml();else if(ui.tab==='siege')el.innerHTML=siegeHtml();else el.innerHTML=inspectHtml();}
+function inspectHtml(){const p=game.active,s=ui.selected;
+ if(!s)return `<div class="section-kicker">STRATEGIC MAP</div><h2 class="detail-title">Select a location</h2><p class="helper">Click a strategic city, homeland or line on the map to view its ledger and issue orders.</p>`;
+ if(s.kind==='route')return routeHtml(route(s.id));
+ if(s.kind!=='site')return `<div class="section-kicker">EMPTY HEXAGON</div><h2 class="detail-title">Open terrain</h2><p class="helper">Most tiles are empty. They contribute to route travel time and to the territorial influence map.</p>`;
+ const target=site(s.id);if(!target)return `<div class="helper">Choose a location.</div>`;
+ const friendly=target.owner===p,scanned=game.intel[p]>0,penalty=Math.round(damageSite(target)*100);
+ const stock=friendly||scanned?money(target.troops):'CLASSIFIED';
+ const inflows=game.routes.filter(r=>r.to===target.id&&(r.owner===p||scanned));
+ const ongoing=game.offensives.filter(o=>o.to===target.id);
+ let html=`<div class="section-kicker">${target.kind.toUpperCase()} · ${ownerName(target.owner)} TERRITORY</div><h2 class="detail-title">${escapeText(target.name)}</h2><div class="detail-desc">${target.kind==='homeland'?'Industrial homeland and primary source of military production.':'Strategic European node · hex '+target.c+','+target.r+'.'}</div><div class="detail-stats"><div class="detail-stat"><span>SOLDIER INVENTORY</span><b>${stock}</b><span>${friendly?'Available for dispatch':'Enemy-held warehouse'}</span></div><div class="detail-stat"><span>PRODUCTION / TURN</span><b>${target.prod}</b><span>${penalty?`−${penalty}% air damage`:'Nominal rate'}</span></div></div>`;
+ if(friendly){html+=`<div class="metric-row"><span>Industrial MP / turn</span><strong>+${target.mpProd}</strong></div><div class="metric-row"><span>Effective bomber damage</span><strong>${penalty}%</strong></div><div class="metric-row"><span>Defensive shield</span><strong>${target.shield?target.shield+' turns':'Inactive'}</strong></div><div class="detail-section"><h4>SUPPLY MANAGEMENT</h4><p class="helper">Load soldiers from this warehouse to a friendly destination each turn. Allocation respects route priority.</p><button class="btn secondary full" data-action="start-route">+ CREATE SUPPLY FLOW</button>${ui.routeOrigin===target.id?routeBuilderHtml(target):''}</div>`;
+ if(target.kind==='homeland')html+=`<div class="detail-section"><h4>HOMELAND MOBILIZATION</h4><p class="helper">Spend military points to recruit additional soldiers in the next production phase, or permanently expand factory output.</p><div class="small-actions"><button class="btn secondary full" data-action="recruit" data-id="${target.id}" ${game.mp[p]<40?'disabled':''}>RECRUIT 35 SOLDIERS · 40 MP</button><button class="btn ghost full" data-action="upgrade-home" data-id="${target.id}" ${game.mp[p]<100?'disabled':''}>EXPAND PRODUCTION +15/TURN · 100 MP</button></div><div class="cost-text">Queued recruits: ${target.mobilization||0} · Factory output: ${target.prod}/turn</div></div>`;
+ if(canUseTech('defense')&&target.shield===0)html+=`<div class="detail-section"><h4>INFRASTRUCTURE PROTECTION</h4><p class="helper">Air defence reduces the severity of incoming bombing for three of your turns.</p><button class="btn ghost full" data-action="shield" data-id="${target.id}" ${game.mp[p]<40?'disabled':''}>DEPLOY AIR DEFENCE · 40 MP</button></div>`;
+ }else{html+=`<div class="metric-row"><span>Enemy protection</span><strong>${target.shield?'Active':'Unconfirmed'}</strong></div><div class="detail-section"><h4>STRATEGIC OBJECTIVES</h4><p class="helper">An offensive is a recurring expenditure of soldiers from a nearby friendly site, resolved automatically each turn.</p>`;
+ const sources=ownSites(p).filter(x=>x.kind!=='homeland'&&hexDistance(x,target)<=5);
+ const existing=game.offensives.filter(o=>o.owner===p&&o.to===target.id);
+ if(sources.length){const src=sources.find(x=>x.id===ui.offenseSource)||sources[0];ui.offenseSource=src.id;
+ html+=`<label class="control-label">ATTACK FROM</label><select id="offenseFrom">${sources.map(x=>`<option value="${x.id}" ${x.id===src.id?'selected':''}>${escapeText(x.name)} (${x.troops} in stock)</option>`).join('')}</select><label class="control-label">SOLDIERS COMMITTED PER TURN</label><select id="offenseRate">${[20,30,40,50,60].map(n=>`<option value="${n}" ${ui.offenseRate===n?'selected':''}>${n} soldiers / turn</option>`).join('')}</select><div class="small-actions"><button class="btn secondary full" data-action="set-offense">${existing.length?'ADD ANOTHER OFFENSIVE':'START SUSTAINED OFFENSIVE'}</button></div>`;
+ }else html+=`<div class="empty-message">No friendly European garrison is close enough. Capture nearer territory first.</div>`;
+ if(existing.length)html+=`<div class="helper">Battle progress: ${existing.map(o=>Math.round(o.progress)+'%').join(', ')}</div>${existing.map(o=>`<button class="btn ghost small full" data-action="cancel-offense" data-id="${o.id}">STOP OFFENSIVE FROM ${escapeText(site(o.from)?.name||'UNKNOWN')}</button>`).join('')}`;
+ html+=`</div>`;
+ if(canUseTech('bomber'))html+=`<div class="detail-section"><h4>STRATEGIC AIR OPERATION</h4><p class="helper">Buy a one-use mission to reduce enemy production for the next two defender turns.</p><button class="btn warn full" data-action="bomb-site" data-id="${target.id}" ${game.cooldowns[p].bomber||game.mp[p]<55||target.kind==='homeland'&&!canUseTech('reach')?'disabled':''}>BOMB FACILITY · 55 MP</button><div class="cost-text">${target.kind==='homeland'&&!canUseTech('reach')?'Extended range research required':game.cooldowns[p].bomber?'Cooldown: '+game.cooldowns[p].bomber+' turns':'Applies after this turn ends'}</div></div>`;
+ }
+ if(inflows.length)html+=`<div class="detail-section"><h4>${friendly?'INBOUND SUPPLY':'REVEALED ENEMY FLOWS'}</h4>${inflows.map(r=>`<div class="flow-sub">${escapeText(site(r.from)?.name||'?')} → ${r.rate}/turn, ${r.duration} turn journey</div>`).join('')}</div>`;
+ if(ongoing.length)html+=`<div class="detail-section"><h4>ONGOING BATTLES</h4>${ongoing.map(o=>`<div class="metric-row"><span>${ownerName(o.owner)} offensive</span><strong>${Math.round(o.progress)}%</strong></div>`).join('')}</div>`;
+ return html;
+}
+function siegeHtml(){
+ const targets=euSites();const activeTargets=new Set(game.offensives.map(o=>o.to));
+ const ordered=targets.slice().sort((a,b)=>Number(activeTargets.has(b.id))-Number(activeTargets.has(a.id))||a.name.localeCompare(b.name));
+ const selected=site(ui.siegeCity);
+ const t=selected&&european(selected)?selected:(ui.selected?.kind==='site'&&european(site(ui.selected.id)||{})?site(ui.selected.id):ordered[0]);
+ if(!t)return '<p class="helper">No European sites to inspect.</p>';
+ ui.siegeCity=t.id;
+ const inbound=game.routes.filter(r=>r.to===t.id&&r.owner===t.owner);
+ const requested=inbound.reduce((n,r)=>n+r.rate,0),inTransit=inbound.reduce((n,r)=>n+routeStock(r),0);
+ const audit=game.siteAudits?.[t.owner]?.[t.id],history=(game.siegeEvents?.[t.id]||[]);
+ const active=game.offensives.filter(o=>o.to===t.id),received=audit?.received ?? null;
+ const n=v=>v==null?'—':money(v), signed=v=>v>0?'+'+v.toFixed(1):v.toFixed(1);
+ let result=`<div class="section-kicker">DEVELOPER TOOLS / SUPPLY & SIEGE</div><h2 class="detail-title">Siege view</h2><div class="debug-banner">TESTING ONLY · Shows both factions' true stocks and deliveries. This information will not be exposed in normal gameplay.</div>`;
+ result+=`<label class="control-label" for="siegeCity">CITY TO MONITOR</label><select id="siegeCity">${ordered.map(s=>`<option value="${s.id}" ${s.id===t.id?'selected':''}>${escapeText(s.name)} · ${ownerName(s.owner)}${activeTargets.has(s.id)?' · UNDER SIEGE':''}</option>`).join('')}</select>`;
+ result+=`<div class="siege-grid"><div class="siege-stat"><span class="label">Defending soldiers now</span><strong class="value">${n(t.troops)}</strong><span class="note">Actual warehouse balance after all completed actions</span></div><div class="siege-stat"><span class="label">Allocated inbound / owner turn</span><strong class="value">${n(requested)}</strong><span class="note">Requested loads, not guaranteed deliveries</span></div><div class="siege-stat"><span class="label">Actually received (last cycle)</span><strong class="value">${n(received)}</strong><span class="note">${audit?'Turn '+audit.turn+' · credited to warehouse':'No production cycle observed yet'}</span></div><div class="siege-stat"><span class="label">Currently in transit</span><strong class="value">${n(inTransit)}</strong><span class="note">All inbound FIFO queues combined</span></div></div>`;
+ result+=`<div class="siege-subhead">WAREHOUSE RECONCILIATION</div>`;
+ if(audit){result+=`<div class="metric-row"><span>Opening soldiers · T${audit.turn}</span><strong>${n(audit.opening)}</strong></div><div class="metric-row"><span>Local production</span><strong>+${n(audit.produced)}</strong></div><div class="metric-row"><span>Arrived via routes</span><strong>+${n(audit.arrived)}</strong></div>${audit.overflow?`<div class="metric-row"><span>Overflow at capacity</span><strong>−${n(audit.overflow)}</strong></div>`:''}<div class="metric-row"><span>Garrison upkeep</span><strong>−${n(audit.garrison)}</strong></div><div class="metric-row"><span>Outgoing offensives</span><strong>−${n(audit.offensiveSpent)}</strong></div><div class="metric-row"><span>Closing after own turn</span><strong>${n(audit.closing)}</strong></div>`;}
+ else result+='<p class="helper">Execute a turn for this city’s owner to generate a warehouse reconciliation.</p>';
+ result+=`<p class="helper">The current stock above may be lower than the last own-turn closing balance because enemy attacks debit defending soldiers during the attacker’s turn.</p>`;
+ result+=`<div class="siege-subhead">INBOUND TRANSPORT ROUTES</div>`;
+ if(inbound.length){result+=`<table class="siege-table"><thead><tr><th>Origin / transit</th><th>Allocated</th><th>Last<br>arrival</th></tr></thead><tbody>${inbound.map(r=>`<tr><td>${escapeText(site(r.from)?.name||'?')}<br><span class="muted">${r.duration}t · ${n(routeStock(r))} moving · ${Math.round(baseModifier('route',r.id)*100)}% hit</span></td><td>${n(r.rate)}/turn</td><td>${audit&&Object.prototype.hasOwnProperty.call(audit.byRoute||{},r.id)?n(audit.byRoute[r.id]):audit?'0':'—'}</td></tr>`).join('')}</tbody></table>`;}
+ else result+='<p class="helper">No recurring supply routes currently terminate here.</p>';
+ result+=`<div class="siege-subhead">ACTIVE SIEGE PROGRESS</div>`;
+ if(active.length) result+=active.map(o=>{const last=history.find(e=>e.offensiveId===o.id);return `<div class="route-builder"><div class="flow-name"><span>${ownerName(o.owner)} from ${escapeText(site(o.from)?.name||'?')}</span><span class="flow-chip">${o.progress.toFixed(1)}%</span></div><div class="siege-progress ${o.owner==='red'?'red':''}"><span style="width:${clamp(o.progress,0,100)}%"></span></div><div class="metric-row"><span>Requested attack flow</span><strong>${n(o.rate)}/turn</strong></div><div class="metric-row"><span>Last attackers actually spent</span><strong>${n(last?.committed)}</strong></div><div class="metric-row"><span>Last defenders spent</span><strong>${n(last?.defended)}</strong></div><div class="metric-row"><span>Last progress change</span><strong>${last?signed(last.delta)+' pts':'—'}</strong></div></div>`;}).join('');
+ else result+='<p class="helper">No active offensive against this city. Select an enemy city in the normal Inspect tab to launch one.</p>';
+ if(history.length)result+=`<div class="siege-subhead">RECENT SIEGE TRANSACTIONS</div><table class="siege-table"><thead><tr><th>Turn / attacker</th><th>Attack / defend</th><th>Progress</th></tr></thead><tbody>${history.slice(0,8).map(e=>`<tr><td>T${e.turn} · ${ownerName(e.attacker)}<br><span class="muted">${escapeText(site(e.from)?.name||'?')}</span></td><td>${e.committed} / ${e.defended}<br><span class="muted">Garrison ${e.defenderBefore} → ${e.defenderAfter}</span></td><td>${e.progressAfter.toFixed(1)}%<br><span class="muted">${signed(e.delta)} pt</span></td></tr>`).join('')}</tbody></table>`;
+ result+=`<p class="siege-status">Reading guide: allocated = route order; last arrival = surviving shipment delivered in the city owner's last turn; soldiers now = authoritative current balance. Siege progress is <b>per offensive</b> under the current prototype rules.</p>`;
+ return result;
+}
+function routeBuilderHtml(src){const candidates=ownSites(game.active).filter(x=>x.id!==src.id);if(!candidates.length)return '';
+ if(!candidates.some(x=>x.id===ui.routeDest))ui.routeDest=candidates[0].id;
+ return `<div class="route-builder"><div class="section-kicker">NEW RECURRING ROUTE</div><label class="control-label">DESTINATION</label><select id="routeDest">${candidates.map(x=>`<option value="${x.id}" ${x.id===ui.routeDest?'selected':''}>${escapeText(x.name)}</option>`).join('')}</select><label class="control-label">LOAD PER TURN</label><select id="routeRate">${[10,20,30,40,50,60,80].map(n=>`<option value="${n}" ${ui.routeRate===n?'selected':''}>${n} soldiers</option>`).join('')}</select><label class="control-label">PRIORITY (LOWER = FIRST)</label><select id="routePriority">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}" ${ui.routePriority===n?'selected':''}>${n}</option>`).join('')}</select><p class="helper">Travel time: ${transit(src,site(ui.routeDest))} turns. The origin ledger is debited on loading.</p><div class="small-actions two"><button class="btn ghost" data-action="cancel-route">CANCEL</button><button class="btn primary" data-action="confirm-route">ESTABLISH</button></div></div>`;
+}
+function routeHtml(r){if(!r)return `<p class="helper">Route no longer exists.</p>`;const p=game.active;const friendly=r.owner===p,seen=friendly||game.intel[p]>0;return `<div class="section-kicker">${ownerName(r.owner)} SUPPLY FLOW</div><h2 class="detail-title">${escapeText(site(r.from).name)} → ${escapeText(site(r.to).name)}</h2><div class="detail-desc">A recurring transport corridor, simulated as a FIFO ledger.</div><div class="detail-stats"><div class="detail-stat"><span>LOAD / TURN</span><b>${seen?r.rate:'?'}</b><span>Soldiers</span></div><div class="detail-stat"><span>TRAVEL TIME</span><b>${r.duration}</b><span>Turn(s)</span></div></div><div class="metric-row"><span>Cargo in transit</span><strong>${seen?routeStock(r):'CLASSIFIED'}</strong></div><div class="metric-row"><span>Current interdiction</span><strong>${Math.round(baseModifier('route',r.id)*100)}%</strong></div>${friendly?`<div class="metric-row"><span>Priority</span><strong>#${r.priority}</strong></div><div class="metric-row"><span>Upkeep if loaded</span><strong>${upkeep(r)} MP</strong></div><div class="detail-section"><h4>FIFO TRANSPORT LEDGER</h4>${r.queue.map((n,i)=>`<div class="metric-row"><span>Stage ${i+1} · ${i===0?'next to arrive':i===r.queue.length-1?'new departures':'in transit'}</span><strong>${n}</strong></div>`).join('')}<div class="small-actions two"><button class="btn ghost" data-action="priority-up" data-id="${r.id}">↑ PRIORITY</button><button class="btn ghost" data-action="priority-down" data-id="${r.id}">↓ PRIORITY</button></div><label class="control-label">CHANGE QUANTITY</label><select id="editRouteRate">${[0,10,20,30,40,50,60,80].map(n=>`<option value="${n}" ${r.rate===n?'selected':''}>${n} / turn</option>`).join('')}</select><div class="small-actions"><button class="btn secondary full" data-action="edit-rate" data-id="${r.id}">UPDATE ALLOCATION</button><button class="btn ghost full" data-action="delete-route" data-id="${r.id}">REMOVE ROUTE (CARGO LOST)</button></div></div>`: canUseTech('bomber')&&game.intel[p]>0?`<div class="detail-section"><h4>INTERDICT CORRIDOR</h4><p class="helper">Reduce flow capacity and arriving cargo by 50% for two enemy turns.</p><button class="btn warn full" data-action="bomb-route" data-id="${r.id}" ${game.cooldowns[p].bomber||game.mp[p]<55?'disabled':''}>BOMB ROUTE · 55 MP</button></div>`:'<p class="helper">Research and deploy satellite reconnaissance to target the opponent’s supply flows.</p>'}`;}
+function researchHtml(){const p=game.active;return `<div class="section-kicker">MILITARY INDUSTRIAL COMPLEX</div><h2 class="detail-title">Research & development</h2><p class="detail-desc">One-off unlocks paid with military points. A capability remains available after purchase; missions still have costs and cooldowns.</p><div class="detail-section">${Object.entries(techs).map(([id,t])=>{const unlocked=canUseTech(id),blocked=t.requires&&!canUseTech(t.requires);return `<div class="tech-card"><div class="tech-heading"><span class="tech-name"><span class="tech-icon">${t.icon}</span>${t.name}</span>${unlocked?'<span class="unlocked">✓ UNLOCKED</span>':''}</div><div class="tech-desc">${t.desc}</div><div class="tech-foot"><span class="tech-cost">${unlocked?'PERMANENT':t.cost+' MP'}</span>${unlocked?'<span class="unlocked">ACTIVE</span>':`<button class="btn small secondary" data-action="buy-tech" data-id="${id}" ${blocked||game.mp[p]<t.cost?'disabled':''}>RESEARCH</button>`}</div></div>`}).join('')}</div>`;}
+function operationsHtml(){const p=game.active,scanned=game.intel[p]>0;const rec=canUseTech('recon'),bomb=canUseTech('bomber');return `<div class="section-kicker">THE STRATEGIC COMMAND DESK</div><h2 class="detail-title">Operations</h2><p class="detail-desc">Spend military points on intelligence and short-lived strikes. Operations are resolved before the adversary's next accounting cycle.</p><div class="detail-section"><h4>ORBITAL RECONNAISSANCE</h4><div class="detail-stats"><div class="detail-stat"><span>ENEMY INTELLIGENCE</span><b>${scanned?'LIVE':'HIDDEN'}</b><span>${scanned?game.intel[p]+' of your turns left':'Unrevealed logistics'}</span></div><div class="detail-stat"><span>SCAN COOLDOWN</span><b>${game.cooldowns[p].recon}</b><span>Player turns</span></div></div><button class="btn secondary full" data-action="scan" ${!rec||game.mp[p]<25||game.cooldowns[p].recon?'disabled':''}>SATELLITE SWEEP · 25 MP</button><div class="cost-text">${!rec?'Research Orbital reconnaissance first.':'Reveal enemy stocks and routes, then select routes for strikes.'}</div></div><div class="detail-section"><h4>STRATEGIC AIR FORCE</h4><div class="metric-row"><span>Bombers</span><strong>${bomb?'UNLOCKED':'LOCKED'}</strong></div><div class="metric-row"><span>Mission cooldown</span><strong>${game.cooldowns[p].bomber} player turns</strong></div><p class="helper">Select any enemy European facility on the map to launch a bombing mission. With reconnaissance, enemy transport corridors become selectable targets.</p></div>${scanned?`<div class="detail-section"><h4>REVEALED ENEMY ROUTES</h4>${game.routes.filter(r=>r.owner!==p).map(r=>`<div class="flow-entry" data-select-route="${r.id}"><div class="flow-name"><span>${escapeText(site(r.from).name)} → ${escapeText(site(r.to).name)}</span><span class="flow-chip">${r.rate}/t</span></div><div class="flow-sub">${routeStock(r)} moving · ${Math.round(baseModifier('route',r.id)*100)}% disrupted</div></div>`).join('')||'<div class="empty-message">No enemy routes currently active.</div>'}</div>`:''}<div class="detail-section"><h4>YOUR ACTIVE MODIFIERS</h4>${game.mods.filter(m=>m.type==='site'?site(m.id)?.owner===p:route(m.id)?.owner===p).map(m=>`<div class="metric-row"><span>${escapeText(m.type==='site'?site(m.id)?.name||'Facility':'Transport corridor')}</span><strong>−${Math.round(m.strength*100)}% · ${m.turns}t</strong></div>`).join('')||'<p class="helper">No current enemy damage penalties.</p>'}</div>`;}
+function setSelected(kind,id){ui.selected={kind,id};if(ui.tab==='siege'&&kind==='site'&&site(id)&&european(site(id))){ui.siegeCity=id;}else{ui.tab='inspect';}ui.routeOrigin=null;render();}
+function canAfford(cost){if(game.mp[game.active]<cost){toast('Insufficient military points.');return false;}return true;}
+function techPurchase(id){const t=techs[id],p=game.active;if(!t||canUseTech(id)||t.requires&&!canUseTech(t.requires)||!canAfford(t.cost))return;game.mp[p]-=t.cost;game.tech[p].push(id);addEvent(`${ownerName(p)} unlocked ${t.name}.`,'good');toast(t.name+' researched.');render();}
+function scan(){const p=game.active;if(!canUseTech('recon')||game.cooldowns[p].recon||!canAfford(25))return;game.mp[p]-=25;game.cooldowns[p].recon=3;ui.usedMission={...(ui.usedMission||{}),recon:true};game.intel[p]=3;addEvent(`${ownerName(p)} satellite reconnaissance revealed enemy supply corridors.`);toast('Satellite imagery received: enemy supply flows revealed.');render();}
+function bombing(type,id){const p=game.active,t=type==='site'?site(id):route(id);if(!t||t.owner===p||!canUseTech('bomber')||game.cooldowns[p].bomber||!canAfford(55))return;
+ if(type==='site'&&t.kind==='homeland'&&!canUseTech('reach')){toast('Extended range research required.');return;}
+ if(type==='route'&&game.intel[p]<=0){toast('Satellite reconnaissance required to locate enemy routes.');return;}
+ game.mp[p]-=55;game.cooldowns[p].bomber=2;ui.usedMission={...(ui.usedMission||{}),bomber:true};game.pending.push({owner:p,type,id});toast('Bomber mission commissioned. Resolves at the turn boundary.');addEvent(`${ownerName(p)} prepared a strategic bombardment mission.`);render();}
+function protect(id){const t=site(id),p=game.active;if(!t||t.owner!==p||!canUseTech('defense')||!canAfford(40)||t.shield)return;game.mp[p]-=40;t.shield=3;addEvent(`Air defence deployed at ${t.name} for three turns.`);toast('Air defence deployed.');render();}
+function addOffense(){const t=site(ui.selected.id),p=game.active;const src=site($('offenseFrom')?.value);const rate=Number($('offenseRate')?.value)||35;
+ if(!t||!src||t.owner===p||src.owner!==p||hexDistance(src,t)>5)return;
+ const o={id:nextId('offensive'),owner:p,from:src.id,to:t.id,rate,progress:0};game.offensives.push(o);addEvent(`${ownerName(p)} opened an offensive: ${src.name} → ${t.name}.`);toast('Offensive established. It consumes soldiers every turn.');render();}
+function executeAction(button){const a=button.dataset.action,id=button.dataset.id,p=game.active;
+ switch(a){
+ case 'close-modal':closeModal();return;
+ case 'new-game':if(confirm('Begin a new campaign? Saved progress will be replaced.')){game=emptyGame();initialRoutes();ui.selected={kind:'site',id:'b_home'};ui.tab='inspect';closeModal();fitMap();render();}return;
+ case 'start-route':ui.routeOrigin=ui.selected.id;ui.routeDest=null;ui.routeRate=30;ui.routePriority=5;renderRight();return;
+ case 'cancel-route':ui.routeOrigin=null;ui.routeDest=null;renderRight();return;
+ case 'confirm-route':{const origin=site(ui.routeOrigin),dest=site($('routeDest')?.value);const rate=Number($('routeRate')?.value),priority=Number($('routePriority')?.value);if(!origin||!dest)return;const created=addRoute(p,origin.id,dest.id,rate,priority);if(created){toast(`${origin.name} → ${dest.name}: ${rate}/turn established.`);addEvent(`${ownerName(p)} established a ${rate}/turn supply corridor.`);ui.routeOrigin=null;ui.routeDest=null;render();}return;}
+ case 'edit-rate':{const r=route(id);if(r?.owner===p){r.rate=Number($('editRouteRate').value)||0;toast('Flow allocation updated.');render();}return;}
+ case 'priority-up':case 'priority-down':{const r=route(id);if(r?.owner===p){r.priority=clamp(r.priority+(a==='priority-up'?-1:1),1,9);render();}return;}
+ case 'delete-route':{const r=route(id);if(r?.owner===p){if(routeStock(r)>0&&!confirm('This will discard all soldiers in transit on this route. Proceed?'))return;game.routes=game.routes.filter(x=>x.id!==id);ui.selected={kind:'site',id:r.from};toast('Route removed.');render();}return;}
+ case 'set-offense':addOffense();return;
+ case 'cancel-offense':game.offensives=game.offensives.filter(o=>o.id!==id||o.owner!==p);toast('Offensive suspended.');render();return;
+ case 'buy-tech':techPurchase(id);return;
+ case 'scan':scan();return;
+ case 'bomb-site':bombing('site',id);return;
+ case 'bomb-route':bombing('route',id);return;
+ case 'shield':protect(id);return;
+ case 'recruit':{const s=site(id);if(s?.owner!==p||s.kind!=='homeland'||!canAfford(40))return;game.mp[p]-=40;s.mobilization=(s.mobilization||0)+35;toast('35 soldiers queued for next production phase.');render();return;}
+ case 'upgrade-home':{const s=site(id);if(s?.owner!==p||s.kind!=='homeland'||!canAfford(100))return;game.mp[p]-=100;s.prod+=15;addEvent(`${ownerName(p)} expanded homeland production by +15 per turn.`,'good');toast('Homeland military production upgraded.');render();return;}
+ }
+}
+function setupEvents(){
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)executeAction(b);const sr=e.target.closest('[data-select-route]');if(sr)setSelected('route',sr.dataset.selectRoute);const ss=e.target.closest('[data-select-site]');if(ss)setSelected('site',ss.dataset.selectSite);const siege=e.target.closest('[data-select-siege]');if(siege){ui.selected={kind:'site',id:siege.dataset.selectSiege};ui.siegeCity=siege.dataset.selectSiege;ui.tab='siege';render();}const tab=e.target.closest('[data-tab]');if(tab){ui.tab=tab.dataset.tab;if(ui.tab==='siege'&&ui.selected?.kind==='site'&&european(site(ui.selected.id)||{}))ui.siegeCity=ui.selected.id;renderRight();}});
+ document.addEventListener('change',e=>{if(e.target.id==='siegeCity'){ui.siegeCity=e.target.value;ui.selected={kind:'site',id:e.target.value};renderRight();drawMap();}if(e.target.id==='routeDest'){ui.routeDest=e.target.value;renderRight();}if(e.target.id==='routeRate')ui.routeRate=Number(e.target.value);if(e.target.id==='routePriority')ui.routePriority=Number(e.target.value);if(e.target.id==='offenseRate')ui.offenseRate=Number(e.target.value);if(e.target.id==='offenseFrom')ui.offenseSource=e.target.value;});
+ $('endBtn').addEventListener('click',endTurn);
+ $('guideBtn').addEventListener('click',()=>showGuide());
+ $('ledgerBtn').addEventListener('click',()=>{const data=game.lastLedger[game.active]||[];modal(`<div class="eyebrow">AUDIT / ACCOUNTING ENGINE</div><h2>Last executed turn</h2><p>Every entry is written sequentially against the authoritative warehouse and route ledgers. The remaining quantity cannot be allocated twice.</p><table class="summary-table"><tr><th>Entry</th><th>Warehouse</th><th>Soldiers</th></tr>${data.length?data.map(d=>`<tr><td>${escapeText(d.desc)}</td><td>${escapeText(d.where)}</td><td>${d.change>0?'+':''}${d.change}</td></tr>`).join(''):'<tr><td colspan="3">No turn executed yet for this command.</td></tr>'}</table><button class="btn primary full" data-action="close-modal">CLOSE LEDGER</button>`);});
+ $('resetBtn').addEventListener('click',()=>{if(confirm('Start a new campaign and overwrite the existing save?')){game=emptyGame();initialRoutes();ui.selected={kind:'site',id:'b_home'};ui.tab='inspect';fitMap();render();showGuide();}});
+ $('zoomIn').addEventListener('click',()=>{ui.zoom=clamp(ui.zoom*1.2,.28,2.6);drawMap();});$('zoomOut').addEventListener('click',()=>{ui.zoom=clamp(ui.zoom/1.2,.28,2.6);drawMap();});$('fitMap').addEventListener('click',fitMap);
+ const canvas=$('mapCanvas');let dragStart=null;
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);dragStart={x:e.clientX,y:e.clientY,panX:ui.panX,panY:ui.panY};ui.drag=true;});
+ canvas.addEventListener('pointermove',e=>{if(ui.drag&&dragStart){ui.panX=dragStart.panX+e.clientX-dragStart.x;ui.panY=dragStart.panY+e.clientY-dragStart.y;drawMap();}else{const pos=screenToWorld(e.clientX,e.clientY),obj=pick(pos.x,pos.y);ui.hover=obj;canvas.style.cursor=obj?'pointer':'grab';const el=$('mapHint');if(obj?.kind==='site'){const s=site(obj.id);el.textContent=s.name.toUpperCase()+' · '+ownerName(s.owner)+' · CLICK TO INSPECT';}else if(obj?.kind==='route')el.textContent='SUPPLY CORRIDOR · CLICK TO INSPECT';else el.innerHTML='SELECT A CITY OR A SUPPLY LINE TO INSPECT <span>·</span> DRAG TO PAN <span>·</span> SCROLL TO ZOOM';}});
+ canvas.addEventListener('pointerup',e=>{if(!dragStart)return;const movement=Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y);ui.drag=false;dragStart=null;if(movement<6){const pos=screenToWorld(e.clientX,e.clientY),obj=pick(pos.x,pos.y);if(obj)setSelected(obj.kind,obj.id);else{ui.selected={kind:'tile'};ui.tab='inspect';renderRight();drawMap();}}});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();ui.zoom=clamp(ui.zoom*(e.deltaY>0?.88:1.12),.28,2.6);drawMap();},{passive:false});
+ window.addEventListener('resize',()=>{if(!ui.initialized)fitMap();else drawMap();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modalBackdrop').classList.contains('hidden'))closeModal();});
+}
+function resizeCanvas(){const frame=$('mapFrame'),canvas=$('mapCanvas');const rect=frame.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(20,rect.width),h=Math.max(20,rect.height);
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}return {w,h,dpr};}
+function fitMap(){const rect=$('mapFrame').getBoundingClientRect();ui.zoom=Math.min((rect.width-20)/W,(rect.height-20)/H);ui.panX=0;ui.panY=0;ui.initialized=true;drawMap();}
+function screenToWorld(clientX,clientY){const rect=$('mapCanvas').getBoundingClientRect();return{x:(clientX-rect.left-rect.width/2-ui.panX)/ui.zoom+W/2,y:(clientY-rect.top-rect.height/2-ui.panY)/ui.zoom+H/2};}
+function pick(x,y){for(const s of game.sites){const p=position(s.c,s.r);if(Math.hypot(p.x-x,p.y-y)<24)return{kind:'site',id:s.id};}
+ for(const r of game.routes){if(r.owner!==game.active&&game.intel[game.active]<=0)continue;const a=position(site(r.from).c,site(r.from).r),b=position(site(r.to).c,site(r.to).r);if(segmentDistance(x,y,a.x,a.y,b.x,b.y)<10)return{kind:'route',id:r.id};}return null;}
+function segmentDistance(x,y,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,t=clamp(((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-x1-t*dx,y-y1-t*dy);}
+function tileOwner(c,r){if(c<=3)return 'blue';if(c>=27)return 'red';if(c>=4&&c<=10)return null;if(c>=21&&c<=26)return 'red';let b=Infinity,d=Infinity;for(const s of euSites()){const x=hexDistance({c,r},s);if(s.owner==='blue')b=Math.min(b,x);else d=Math.min(d,x);}return b<=d?'blue':'red';}
+function tileIsWater(c,r){return c>=4&&c<=10||c>=0&&c<=3&&(r<=1||r>=12);}
+function hexDraw(ctx,x,y,fill,stroke){ctx.beginPath();for(let k=0;k<6;k++){const ang=(k*60-30)*Math.PI/180;const xx=x+HEX*Math.cos(ang),yy=y+HEX*Math.sin(ang);if(k===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=.8;ctx.stroke();}
+function drawMap(){const {w,h,dpr}=resizeCanvas(),canvas=$('mapCanvas'),ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.translate(w/2+ui.panX,h/2+ui.panY);ctx.scale(ui.zoom,ui.zoom);ctx.translate(-W/2,-H/2);
+ ctx.fillStyle='#122431';ctx.fillRect(-100,-100,W+200,H+200);
+ for(let r=0;r<13;r++)for(let c=0;c<32;c++){
+  const p=position(c,r),water=tileIsWater(c,r),owner=tileOwner(c,r),eu=c>=11&&c<=20;
+  let fill=water?'#1c3a4b':owner==='blue'?'#315f77':'#76524e';
+  if(water)fill=(c+r)%4===0?'#214253':'#1c3949';
+  if(!water&&c>=21&&c<=26)fill=(c+r)%3===0?'#665c58':'#5d5856';
+  if(!water&&!eu&&c<=3)fill=(c+r)%3===0?'#325b69':'#365e6d';
+  if(eu)fill=owner==='blue'?((c+r)%3===0?'#426e83':'#396477'):((c+r)%3===0?'#8a615d':'#785551');
+  hexDraw(ctx,p.x,p.y,fill,'#142532');
+  if(c>=21&&c<=26&&((c*13+r*19)%11===0)){ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fillStyle='#b5a69655';ctx.fill();}
+ }
+ // Subtle cartographic section labels.
+ ctx.save();ctx.textAlign='center';ctx.fillStyle='#dbe6e473';ctx.font='700 22px Segoe UI,Arial';ctx.fillText('WESTERN REACH',335,45);ctx.fillText('EUROPEAN THEATRE',715,37);ctx.fillText('EASTERN WASTES',1085,45);ctx.restore();
+ const p=game.active;
+ for(const r of game.routes){if(r.owner!==p&&game.intel[p]<=0)continue;const a=position(site(r.from).c,site(r.from).r),b=position(site(r.to).c,site(r.to).r),highlight=ui.selected?.kind==='route'&&ui.selected?.id===r.id;
+  ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=r.owner===p?(highlight?'#f6d5a3':'#d7c18d'):'#bb8f8a';ctx.lineWidth=highlight?5:2.8;ctx.setLineDash([8,6]);ctx.globalAlpha=r.owner===p?.94:.65;ctx.stroke();ctx.setLineDash([]);
+  const midx=(a.x+b.x)/2,midy=(a.y+b.y)/2;ctx.beginPath();ctx.arc(midx,midy,3.5,0,Math.PI*2);ctx.fillStyle=r.owner===p?'#ecd2a2':'#dfa9a1';ctx.fill();ctx.restore();
+ }
+ for(const o of game.offensives){const a=site(o.from),b=site(o.to);if(!a||!b)continue;const aa=position(a.c,a.r),bb=position(b.c,b.r);ctx.save();ctx.beginPath();ctx.moveTo(aa.x,aa.y);ctx.lineTo(bb.x,bb.y);ctx.setLineDash([4,3]);ctx.lineWidth=3;ctx.strokeStyle=o.owner==='blue'?'#a7d6f4':'#f5a5a0';ctx.stroke();ctx.restore();}
+ // Land nodes are drawn above flows.
+ for(const s of game.sites){const pt=position(s.c,s.r),selected=ui.selected?.kind==='site'&&ui.selected?.id===s.id;const isHome=s.kind==='homeland',rad=isHome?18:15;
+  ctx.save();ctx.shadowColor='#0009';ctx.shadowBlur=12;ctx.fillStyle='#152834';ctx.beginPath();ctx.arc(pt.x,pt.y,rad,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=s.owner==='blue'?'#95c6ed':'#e4a5a0';ctx.lineWidth=selected?4:2.2;ctx.stroke();
+  if(selected){ctx.beginPath();ctx.arc(pt.x,pt.y,rad+6,0,Math.PI*2);ctx.strokeStyle='#e7cf9a';ctx.lineWidth=1.4;ctx.stroke();}
+  ctx.fillStyle=s.owner==='blue'?'#a9d5f5':'#f0b7ad';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=isHome?'bold 17px Segoe UI':'bold 15px Segoe UI';ctx.fillText(isHome?'⌂':s.kind==='port'?'⚓':s.kind==='fort'?'◆':'▣',pt.x,pt.y+1);
+  const labelY=pt.y-rad-11;const label=s.name.toUpperCase();ctx.font='bold 11px Segoe UI,Arial';const tw=ctx.measureText(label).width;ctx.fillStyle='#0c1825d9';ctx.fillRect(pt.x-tw/2-6,labelY-10,tw+12,19);ctx.fillStyle='#eff0e4';ctx.fillText(label,pt.x,labelY);
+  if(ui.tab==='siege'||s.owner===p||game.intel[p]>0){ctx.font='bold 10px monospace';ctx.fillStyle='#e4d5b7';ctx.fillText(String(s.troops),pt.x,pt.y+rad+13);}
+  if(damageSite(s)>0){ctx.fillStyle='#f4a278';ctx.fillRect(pt.x+rad-2,pt.y-rad-4,6,6);}if(s.shield){ctx.strokeStyle='#b1d4b8';ctx.beginPath();ctx.arc(pt.x,pt.y,rad+3,Math.PI,Math.PI*2);ctx.stroke();}
+  ctx.restore();
+ }
+ ctx.save();ctx.fillStyle='#c0d0c266';ctx.font='11px ui-monospace,monospace';ctx.fillText('HOME INDUSTRY',56,530);ctx.fillText('SEA CORRIDOR',240,530);ctx.fillText('FRONTLINE',655,550);ctx.fillText('CONTINENTAL APPROACH',925,530);ctx.restore();
+}
+window.LOW_DEBUG_STATE = () => JSON.parse(JSON.stringify(game));
+init();
+})();
+
+</script>
+</body>
+</html>
