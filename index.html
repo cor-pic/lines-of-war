@@ -375,7 +375,7 @@ function initialRoutes(){
 const save=()=>{try{localStorage.setItem('lines-of-war-v1',JSON.stringify(game));}catch(e){}};
 function init(){
  let stored;try{stored=JSON.parse(localStorage.getItem('lines-of-war-v1')||'null');}catch(e){}
- if(stored&&Array.isArray(stored.sites)&&(stored.version===1||stored.version===2||stored.version===3||stored.version===4)){
+ if(stored&&Array.isArray(stored.sites)&&(stored.version===1||stored.version===2||stored.version===3||stored.version===4||stored.version===5)){
   game=stored;
   // Preserve inventory, routes, sieges and ownership, but apply new coastal geography.
   for(const [id,name,c,r,owner,kind,prod,mpProd,troops] of siteDefs){
