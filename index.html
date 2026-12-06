@@ -188,11 +188,20 @@ function progressTurn(p){
    const effectiveDefense=defenders*1.15+(defenders>0?5:0);
    const momentum=invested-effectiveDefense;
    o.progress=clamp(o.progress+(momentum>=0?momentum:-Math.min(16,Math.abs(momentum)*.5)),0,100);
+   // An undefended city falls when an actual incoming assault overwhelms its final defenders.
+   // The existing 100% assault threshold remains an alternative capture condition.
+   const breached=invested>0&&momentum>0&&(tgt.troops===0||o.progress>=100);
+   if(breached)o.progress=100;
    const history=game.siegeEvents[tgt.id] ||= [];
-   history.unshift({turn:game.turn,attacker:p,from:src.id,offensiveId:o.id,requested:o.rate,committed:invested,defended:defenders,defenderBefore,defenderAfter:tgt.troops,progressBefore,progressAfter:o.progress,delta:o.progress-progressBefore});
+   history.unshift({turn:game.turn,attacker:p,from:src.id,offensiveId:o.id,requested:o.rate,committed:invested,defended:defenders,defenderBefore,defenderAfter:tgt.troops,progressBefore,progressAfter:o.progress,delta:o.progress-progressBefore,captured:breached});
    if(history.length>24)history.length=24;
    if(invested>0)summary.push(`${src.name} → ${tgt.name}: ${invested} attack / ${defenders} defend · assault ${Math.round(o.progress)}%.`);
-   if(o.progress>=100){captureCity(tgt,p,summary,ledger);}
+   if(breached){
+     // Attacking soldiers have already been debited from the source warehouse. Only
+     // the surviving part of this final deployment becomes the occupying garrison.
+     const survivors=Math.max(0,invested-Math.ceil(effectiveDefense));
+     captureCity(tgt,p,summary,ledger,survivors);
+   }
  }
  if(intercepted)summary.push(`${intercepted} soldiers lost to supply interdiction.`);
  summary.push(`Routes delivered ${delivered} soldiers · ${spentMP} MP transport cost · ${maintenance} garrison upkeep.`);
@@ -208,16 +217,22 @@ function progressTurn(p){
  addEvent(`${ownerName(p)}: ${summary[0]} Delivery ${delivered}, transport cost ${spentMP}.`);
  return summary;
 }
-function captureCity(tgt,p,summary,ledger){
- const prior=tgt.owner;tgt.owner=p;tgt.troops=15;tgt.occupation=2;tgt.shield=0;
+function captureCity(tgt,p,summary,ledger,survivors){
+ const prior=tgt.owner;
+ // Defending stock is surrendered/lost. Surviving assault troops are transferred
+ // from the already-debited attacking force, not created as a free capture bonus.
+ const surrendered=tgt.troops;
+ if(surrendered)ledger.push({desc:`Defenders surrendered at ${tgt.name}`,where:tgt.name,change:-surrendered});
+ tgt.owner=p;tgt.troops=survivors;tgt.occupation=2;tgt.shield=0;
+ if(survivors)ledger.push({desc:`Surviving assault troops occupy ${tgt.name}`,where:tgt.name,change:survivors});
  // Flows attached to a captured node are retired: remaining goods are lost, never duplicated.
  const stranded=game.routes.filter(r=>r.from===tgt.id||r.to===tgt.id);
  for(const r of stranded){const lost=routeStock(r);if(lost)ledger.push({desc:'Route abandoned on capture',where:'Transit',change:-lost});}
  game.routes=game.routes.filter(r=>r.from!==tgt.id&&r.to!==tgt.id);
  game.offensives=game.offensives.filter(o=>o.from!==tgt.id&&o.to!==tgt.id);
  game.mods=game.mods.filter(m=>!(m.type==='site'&&m.id===tgt.id)&&!(m.type==='route'&&!game.routes.some(r=>r.id===m.id)));
- summary.push(`${ownerName(p)} CAPTURED ${tgt.name}. Its industry joins the new owner after recovery.`);
- addEvent(`${ownerName(p)} captured ${tgt.name}. Routes connected to the city were severed.`,'good');
+ summary.push(`${ownerName(p)} CAPTURED ${tgt.name} from ${ownerName(prior)} · ${survivors} surviving attackers establish the garrison. Incoming and outgoing routes severed.`);
+ addEvent(`${ownerName(p)} captured ${tgt.name} with ${survivors} surviving soldiers. Connected supply routes severed.`,'good');
  if(owns(p)===euSites().length){game.winner=p;}
 }
 function resolveMissions(aggressor,defender){
@@ -247,7 +262,7 @@ function showHandover(p,enemy,summary,attacks){
 function showWinner(){modal(`<div class="eyebrow">CAMPAIGN COMPLETE</div><h2 class="win">${ownerName(game.winner)} VICTORY</h2><p>Every strategic city in the European theatre is under ${ownerName(game.winner).toLowerCase()} control. The enemy's continental position has collapsed.</p><p>This is the end of the playable prototype. Start a new game to test another strategy.</p><button class="btn primary full" data-action="new-game">NEW CAMPAIGN <span>→</span></button>`);}
 function modal(content){$('modalContent').innerHTML=content;$('modalBackdrop').classList.remove('hidden');}
 function closeModal(){$('modalBackdrop').classList.add('hidden');}
-function showGuide(first=false){modal(`<div class="eyebrow">${first?'WELCOME COMMANDER':'FIELD MANUAL'} / PROTOTYPE 0.2</div><h2>Win the war behind the war.</h2><p><b>Objective:</b> capture all six strategic European cities. Blue's industry is across the ocean; Red's is across the eastern wasteland.</p><p><b>Each turn:</b> inspect the board, establish supply flows, commit sustained offensives, and spend military points on research and air missions. Click <b>Execute Turn</b> to run the sequential ledger.</p><div class="modal-line"><b>1.</b> Factories produce soldiers and military points.</div><div class="modal-line"><b>2.</b> Supply routes load available soldiers in priority order, travel through FIFO queues, and deliver to other warehouses.</div><div class="modal-line"><b>3.</b> Offensives consume attackers and defenders every turn until a city falls.</div><div class="modal-line"><b>4.</b> Bombing missions resolve at the opponent's next turn boundary, reducing production or logistics for two turns.</div><p>Click a friendly city to configure flows. Click an enemy city to establish an offensive. Research bombers and reconnaissance under R&amp;D.</p><button class="btn primary full" data-action="close-modal">${first?'BEGIN CAMPAIGN':'RETURN TO MAP'} <span>→</span></button>`);}
+function showGuide(first=false){modal(`<div class="eyebrow">${first?'WELCOME COMMANDER':'FIELD MANUAL'} / PROTOTYPE 0.3</div><h2>Win the war behind the war.</h2><p><b>Objective:</b> capture all six strategic European cities. Blue's industry is across the ocean; Red's is across the eastern wasteland.</p><p><b>Each turn:</b> inspect the board, establish supply flows, commit sustained offensives, and spend military points on research and air missions. Click <b>Execute Turn</b> to run the sequential ledger.</p><div class="modal-line"><b>1.</b> Factories produce soldiers and military points.</div><div class="modal-line"><b>2.</b> Supply routes load available soldiers in priority order, travel through FIFO queues, and deliver to other warehouses.</div><div class="modal-line"><b>3.</b> Offensives consume attackers and defenders every turn until a city falls.</div><div class="modal-line"><b>4.</b> Bombing missions resolve at the opponent's next turn boundary, reducing production or logistics for two turns.</div><p>Click a friendly city to configure flows. Click an enemy city to establish an offensive. Research bombers and reconnaissance under R&amp;D.</p><button class="btn primary full" data-action="close-modal">${first?'BEGIN CAMPAIGN':'RETURN TO MAP'} <span>→</span></button>`);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2800);}
 function render(){renderHeader();renderLeft();renderRight();drawMap();save();}
 function renderHeader(){const p=game.active,tl=$('turnLabel');$('roundLabel').textContent='ROUND '+String(Math.ceil(game.turn/2)).padStart(2,'0');tl.innerHTML=`<span class="faction-dot ${p}"></span><b>${ownerName(p)} COMMAND</b><small>YOUR ORDERS</small>`;$('endBtn').disabled=!!game.winner;$('reportTime').textContent='TURN '+String(game.turn).padStart(2,'0');}
@@ -313,9 +328,10 @@ function siegeHtml(){
  if(inbound.length){result+=`<table class="siege-table"><thead><tr><th>Origin / transit</th><th>Allocated</th><th>Last<br>arrival</th></tr></thead><tbody>${inbound.map(r=>`<tr><td>${escapeText(site(r.from)?.name||'?')}<br><span class="muted">${r.duration}t · ${n(routeStock(r))} moving · ${Math.round(baseModifier('route',r.id)*100)}% hit</span></td><td>${n(r.rate)}/turn</td><td>${audit&&Object.prototype.hasOwnProperty.call(audit.byRoute||{},r.id)?n(audit.byRoute[r.id]):audit?'0':'—'}</td></tr>`).join('')}</tbody></table>`;}
  else result+='<p class="helper">No recurring supply routes currently terminate here.</p>';
  result+=`<div class="siege-subhead">ACTIVE SIEGE PROGRESS</div>`;
+ if(history[0]?.captured)result+=`<div class="debug-banner">CAPTURED ON TURN ${history[0].turn} · ${ownerName(history[0].attacker)} took control of ${escapeText(t.name)}. Former defending stock was eliminated and surviving attackers became the occupying garrison.</div>`;
  if(active.length) result+=active.map(o=>{const last=history.find(e=>e.offensiveId===o.id);return `<div class="route-builder"><div class="flow-name"><span>${ownerName(o.owner)} from ${escapeText(site(o.from)?.name||'?')}</span><span class="flow-chip">${o.progress.toFixed(1)}%</span></div><div class="siege-progress ${o.owner==='red'?'red':''}"><span style="width:${clamp(o.progress,0,100)}%"></span></div><div class="metric-row"><span>Requested attack flow</span><strong>${n(o.rate)}/turn</strong></div><div class="metric-row"><span>Last attackers actually spent</span><strong>${n(last?.committed)}</strong></div><div class="metric-row"><span>Last defenders spent</span><strong>${n(last?.defended)}</strong></div><div class="metric-row"><span>Last progress change</span><strong>${last?signed(last.delta)+' pts':'—'}</strong></div></div>`;}).join('');
  else result+='<p class="helper">No active offensive against this city. Select an enemy city in the normal Inspect tab to launch one.</p>';
- if(history.length)result+=`<div class="siege-subhead">RECENT SIEGE TRANSACTIONS</div><table class="siege-table"><thead><tr><th>Turn / attacker</th><th>Attack / defend</th><th>Progress</th></tr></thead><tbody>${history.slice(0,8).map(e=>`<tr><td>T${e.turn} · ${ownerName(e.attacker)}<br><span class="muted">${escapeText(site(e.from)?.name||'?')}</span></td><td>${e.committed} / ${e.defended}<br><span class="muted">Garrison ${e.defenderBefore} → ${e.defenderAfter}</span></td><td>${e.progressAfter.toFixed(1)}%<br><span class="muted">${signed(e.delta)} pt</span></td></tr>`).join('')}</tbody></table>`;
+ if(history.length)result+=`<div class="siege-subhead">RECENT SIEGE TRANSACTIONS</div><table class="siege-table"><thead><tr><th>Turn / attacker</th><th>Attack / defend</th><th>Progress</th></tr></thead><tbody>${history.slice(0,8).map(e=>`<tr><td>T${e.turn} · ${ownerName(e.attacker)}<br><span class="muted">${escapeText(site(e.from)?.name||'?')}</span></td><td>${e.committed} / ${e.defended}<br><span class="muted">Garrison ${e.defenderBefore} → ${e.defenderAfter}</span></td><td>${e.captured?'CAPTURED':e.progressAfter.toFixed(1)+'%'}<br><span class="muted">${signed(e.delta)} pt</span></td></tr>`).join('')}</tbody></table>`;
  result+=`<p class="siege-status">Reading guide: allocated = route order; last arrival = surviving shipment delivered in the city owner's last turn; soldiers now = authoritative current balance. Siege progress is <b>per offensive</b> under the current prototype rules.</p>`;
  return result;
 }
