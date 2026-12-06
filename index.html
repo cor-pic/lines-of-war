@@ -47,6 +47,33 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
  .map-area #mapFrame{min-height:0}
  .rightpanel .tab-body{min-height:0}
 }
+
+/* v0.7 — independently collapsible panels; the map expands into freed space. */
+.body-grid{grid-template-columns:242px minmax(0,1fr) 278px;transition:grid-template-columns .16s ease}
+.body-grid.left-collapsed{grid-template-columns:44px minmax(0,1fr) 278px}
+.body-grid.right-collapsed{grid-template-columns:242px minmax(0,1fr) 44px}
+.body-grid.left-collapsed.right-collapsed{grid-template-columns:44px minmax(0,1fr) 44px}
+.panel{position:relative}
+.panel-toggle{position:sticky;top:0;align-self:flex-end;z-index:3;flex:0 0 30px;width:34px;height:30px;border:1px solid #405767;border-radius:5px;color:#cbd8d9;background:#213747;font-size:17px;line-height:24px;padding:0;margin:0 0 8px;cursor:pointer}
+.rightpanel .panel-toggle{align-self:flex-start;margin:11px 0 0 11px}
+.panel-toggle:hover,.panel-toggle:focus-visible{background:#365364;outline-color:#99b2b8}
+.left-collapsed .leftpanel,.right-collapsed .rightpanel{padding:5px;overflow:hidden}
+.left-collapsed .leftpanel>:not(.panel-toggle),.right-collapsed .rightpanel>:not(.panel-toggle){display:none!important}
+.left-collapsed .leftpanel .panel-toggle,.right-collapsed .rightpanel .panel-toggle{margin:8px 0 0;align-self:center}
+#mapCanvas{cursor:grab}
+#mapCanvas.dragging{cursor:grabbing!important}
+@media(max-width:1150px){
+ .body-grid{grid-template-columns:200px minmax(0,1fr) 242px}
+ .body-grid.left-collapsed{grid-template-columns:44px minmax(0,1fr) 242px}
+ .body-grid.right-collapsed{grid-template-columns:200px minmax(0,1fr) 44px}
+ .body-grid.left-collapsed.right-collapsed{grid-template-columns:44px minmax(0,1fr) 44px}
+}
+@media(max-width:900px){
+ .body-grid{grid-template-columns:170px minmax(0,1fr) 208px}
+ .body-grid.left-collapsed{grid-template-columns:44px minmax(0,1fr) 208px}
+ .body-grid.right-collapsed{grid-template-columns:170px minmax(0,1fr) 44px}
+ .body-grid.left-collapsed.right-collapsed{grid-template-columns:44px minmax(0,1fr) 44px}
+}
 </style>
 </head>
 <body>
@@ -57,7 +84,7 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
     <div class="header-actions"><button class="btn ghost small" id="guideBtn">HOW TO PLAY</button><button class="btn ghost small" id="resetBtn">NEW GAME</button><button class="btn primary" id="endBtn">EXECUTE TURN <span class="arr">→</span></button></div>
   </header>
   <div class="body-grid">
-    <aside class="leftpanel panel">
+    <aside class="leftpanel panel"><button class="panel-toggle" id="leftToggle" title="Collapse economy panel" aria-label="Collapse economy panel" aria-expanded="true">‹</button>
       <div class="panel-title"><span class="eyebrow">01 / NATIONAL ECONOMY</span><span class="small-circle" id="factionSymbol">B</span></div>
       <div class="side-heading" id="empireName">BLUE COMMAND</div><div class="muted tiny" id="empireSub">Maritime homeland · Atlantic logistics</div>
       <div class="stat-cards">
@@ -75,11 +102,11 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
     </aside>
     <main class="map-area">
       <div class="map-top"><div class="map-heading"><span class="eyebrow">THE CONTINENTAL THEATRE</span><div class="map-head-title">The Long Front <span class="map-bullet">•</span> <span class="muted">Operational map</span></div></div><div class="map-controls" aria-label="Map zoom controls"><button class="icon-btn" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><button class="icon-btn" id="fitMap" title="Fit whole map" aria-label="Fit whole map">⌖</button><button class="icon-btn" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button></div></div>
-      <div id="mapFrame"><canvas id="mapCanvas" aria-label="Interactive hex map with strategic sites and routes"></canvas><div class="map-hint" id="mapHint">SELECT A CITY OR SUPPLY LINE · +/- OR WHEEL TO ZOOM</div></div>
+      <div id="mapFrame"><canvas id="mapCanvas" aria-label="Interactive hex map with strategic sites and routes"></canvas><div class="map-hint" id="mapHint">DRAG TO PAN · SCROLL GENTLY TO ZOOM · USE SIDE ARROWS TO EXPAND MAP</div></div>
       <div class="map-footer"><div class="legend"><span><i class="sq blue"></i> BLUE</span><span><i class="sq red"></i> RED</span><span><i class="route-sym"></i> SUPPLY FLOW</span><span><i class="star-sym">◆</i> STRATEGIC SITE</span></div><div class="muted tiny">A route is a FIFO ledger, not an individual vehicle.</div></div>
       <div class="bottom-strip"><div class="strip-heading"><span class="eyebrow">SITUATION REPORT</span><span class="mono" id="reportTime">TURN 01</span></div><div id="eventFeed" class="event-feed"></div></div>
     </main>
-    <aside class="rightpanel panel">
+    <aside class="rightpanel panel"><button class="panel-toggle" id="rightToggle" title="Collapse command panel" aria-label="Collapse command panel" aria-expanded="true">›</button>
       <div class="tabs"><button class="tab active" data-tab="inspect">INSPECT</button><button class="tab" data-tab="operations">OPERATIONS</button><button class="tab" data-tab="research">R&amp;D</button><button class="tab" data-tab="siege" title="Developer testing view — not part of player information">SIEGE TEST</button></div>
       <div class="tab-body" id="tabContent"></div>
       <div class="right-bottom"><div class="mini-label">DESIGN PRINCIPLE</div><div class="muted tiny">Production → allocation → FIFO transit → receipt → battle. Missions change the modifiers, not the ledger.</div></div>
@@ -427,34 +454,84 @@ function setupEvents(){
  $('ledgerBtn').addEventListener('click',()=>{const data=game.lastLedger[game.active]||[];modal(`<div class="eyebrow">AUDIT / ACCOUNTING ENGINE</div><h2>Last executed turn</h2><p>Every entry is written sequentially against the authoritative warehouse and route ledgers. The remaining quantity cannot be allocated twice.</p><table class="summary-table"><tr><th>Entry</th><th>Warehouse</th><th>Soldiers</th></tr>${data.length?data.map(d=>`<tr><td>${escapeText(d.desc)}</td><td>${escapeText(d.where)}</td><td>${d.change>0?'+':''}${d.change}</td></tr>`).join(''):'<tr><td colspan="3">No turn executed yet for this command.</td></tr>'}</table><button class="btn primary full" data-action="close-modal">CLOSE LEDGER</button>`);});
  $('resetBtn').addEventListener('click',()=>{if(confirm('Start a new campaign and overwrite the existing save?')){game=emptyGame();initialRoutes();ui.selected={kind:'site',id:'b_home'};ui.tab='inspect';fitMap();render();showGuide();}});
 
- // Zoom is centred on the board: no dragging, panning or page scrolling.
- $('zoomIn').addEventListener('click',()=>zoomMap(1.2));
- $('zoomOut').addEventListener('click',()=>zoomMap(1/1.2));
+ // Sidebars collapse without changing saved-game state; the map gets their space.
+ for(const side of ['left','right']){
+  const button=$(side+'Toggle');
+  button.addEventListener('click',()=>{
+   const grid=document.querySelector('.body-grid');
+   const oldFit=mapFitScale(),ratio=ui.zoom/oldFit;
+   const collapsed=grid.classList.toggle(side+'-collapsed');
+   button.textContent=side==='left'?(collapsed?'›':'‹'):(collapsed?'‹':'›');
+   button.title=(collapsed?'Expand ':'Collapse ')+(side==='left'?'economy panel':'command panel');
+   button.setAttribute('aria-label',button.title);
+   button.setAttribute('aria-expanded',String(!collapsed));
+   // Refit once the grid has finished resizing, keeping the user's zoom level.
+   window.setTimeout(()=>{ui.zoom=clamp(mapFitScale()*ratio,mapFitScale()*.65,mapFitScale()*4);drawMap();},185);
+  });
+ }
+ // Gradual zoom without moving the page or changing the sidebar scroll positions.
+ $('zoomIn').addEventListener('click',()=>zoomMap(1.075));
+ $('zoomOut').addEventListener('click',()=>zoomMap(1/1.075));
  $('fitMap').addEventListener('click',fitMap);
  const canvas=$('mapCanvas');
- canvas.addEventListener('wheel',e=>{e.preventDefault();zoomMap(e.deltaY<0?1.12:1/1.12);},{passive:false});
+ let dragState=null,suppressNextClick=false;
+ canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const sensitivity=Math.min(Math.abs(e.deltaY),120)/120;
+  const factor=Math.pow(1.055,sensitivity*(e.deltaY<0?1:-1));
+  zoomMap(factor,e.clientX,e.clientY);
+ },{passive:false});
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  dragState={id:e.pointerId,x:e.clientX,y:e.clientY,panX:ui.panX,panY:ui.panY,moved:false};
+  canvas.setPointerCapture(e.pointerId);
+ });
  canvas.addEventListener('pointermove',e=>{
+  if(dragState&&e.pointerId===dragState.id){
+   const dx=e.clientX-dragState.x,dy=e.clientY-dragState.y;
+   if(Math.hypot(dx,dy)>5)dragState.moved=true;
+   if(dragState.moved){ui.panX=dragState.panX+dx;ui.panY=dragState.panY+dy;canvas.classList.add('dragging');drawMap();return;}
+  }
   const pos=screenToWorld(e.clientX,e.clientY),obj=pick(pos.x,pos.y);
-  ui.hover=obj;canvas.style.cursor=obj?'pointer':'default';
+  ui.hover=obj;canvas.style.cursor=obj?'pointer':'grab';
   const el=$('mapHint');
   if(obj?.kind==='site'){const s=site(obj.id);el.textContent=s.name.toUpperCase()+' · '+ownerName(s.owner)+' · CLICK TO INSPECT';}
   else if(obj?.kind==='route')el.textContent='SUPPLY CORRIDOR · CLICK TO INSPECT';
-  else el.textContent='SELECT A CITY OR SUPPLY LINE · +/- OR WHEEL TO ZOOM';
+  else el.textContent='DRAG TO PAN · SCROLL GENTLY TO ZOOM · USE SIDE ARROWS TO EXPAND MAP';
  });
+ const endDrag=e=>{
+  if(!dragState||dragState.id!==e.pointerId)return;
+  suppressNextClick=dragState.moved;
+  dragState=null;canvas.classList.remove('dragging');
+  if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+ };
+ canvas.addEventListener('pointerup',endDrag);
+ canvas.addEventListener('pointercancel',endDrag);
  canvas.addEventListener('click',e=>{
+  if(suppressNextClick){suppressNextClick=false;return;}
   const pos=screenToWorld(e.clientX,e.clientY),obj=pick(pos.x,pos.y);
   if(obj)setSelected(obj.kind,obj.id);
   else{ui.selected={kind:'tile'};ui.tab='inspect';renderRight();drawMap();}
  });
- // Keep all hexes visible, independent of browser window size.
- window.addEventListener('resize',fitMap);
+ window.addEventListener('resize',()=>{const oldFit=ui.lastFit||mapFitScale(),ratio=ui.zoom/oldFit;ui.lastFit=mapFitScale();ui.zoom=clamp(ui.lastFit*ratio,ui.lastFit*.65,ui.lastFit*4);drawMap();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modalBackdrop').classList.contains('hidden'))closeModal();});
 }
 function resizeCanvas(){const frame=$('mapFrame'),canvas=$('mapCanvas');const rect=frame.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(20,rect.width),h=Math.max(20,rect.height);
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}return {w,h,dpr};}
 function mapFitScale(){const rect=$('mapFrame').getBoundingClientRect();return Math.max(.05,Math.min((rect.width-20)/W,(rect.height-20)/H));}
-function zoomMap(factor){ui.zoom=clamp(ui.zoom*factor,mapFitScale()*.65,mapFitScale()*3);ui.panX=0;ui.panY=0;drawMap();}
-function fitMap(){ui.zoom=mapFitScale();ui.panX=0;ui.panY=0;ui.initialized=true;drawMap();}
+function zoomMap(factor,clientX,clientY){
+ const oldZoom=ui.zoom,newZoom=clamp(oldZoom*factor,mapFitScale()*.65,mapFitScale()*4);
+ if(newZoom===oldZoom)return;
+ if(Number.isFinite(clientX)&&Number.isFinite(clientY)){
+  const rect=$('mapCanvas').getBoundingClientRect();
+  const x=clientX-rect.left-rect.width/2,y=clientY-rect.top-rect.height/2;
+  // Retain the world position beneath the mouse when zooming.
+  ui.panX=x-(x-ui.panX)*(newZoom/oldZoom);
+  ui.panY=y-(y-ui.panY)*(newZoom/oldZoom);
+ }
+ ui.zoom=newZoom;drawMap();
+}
+function fitMap(){ui.zoom=mapFitScale();ui.lastFit=ui.zoom;ui.panX=0;ui.panY=0;ui.initialized=true;drawMap();}
 function screenToWorld(clientX,clientY){const rect=$('mapCanvas').getBoundingClientRect();return{x:(clientX-rect.left-rect.width/2-ui.panX)/ui.zoom+W/2,y:(clientY-rect.top-rect.height/2-ui.panY)/ui.zoom+H/2};}
 function pick(x,y){for(const s of game.sites){const p=position(s.c,s.r);if(Math.hypot(p.x-x,p.y-y)<24)return{kind:'site',id:s.id};}
  for(const r of game.routes){if(r.owner!==game.active&&game.intel[game.active]<=0)continue;const a=position(site(r.from).c,site(r.from).r),b=position(site(r.to).c,site(r.to).r);if(segmentDistance(x,y,a.x,a.y,b.x,b.y)<10)return{kind:'route',id:r.id};}return null;}
