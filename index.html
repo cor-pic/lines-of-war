@@ -48,6 +48,13 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
  .rightpanel .tab-body{min-height:0}
 }
 
+/* v0.9: five compact command tabs, fleet ledger and shipyard rows. */
+.tabs{flex-wrap:wrap;row-gap:0;padding:9px 9px 0;justify-content:space-between}
+.tab{padding:9px 7px 10px;font-size:9px}
+.fleet-card{padding:11px 9px;margin:9px 0;background:#172b38;border:1px solid #355064;border-radius:6px}
+.fleet-card .metric-row{font-size:10px}
+.fleet-card .btn{font-size:10px;margin-top:8px}
+.fleet-card select{font-size:11px}
 /* v0.7 — independently collapsible panels; the map expands into freed space. */
 .body-grid{grid-template-columns:242px minmax(0,1fr) 278px;transition:grid-template-columns .16s ease}
 .body-grid.left-collapsed{grid-template-columns:44px minmax(0,1fr) 278px}
@@ -88,7 +95,7 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
       <div class="panel-title"><span class="eyebrow">01 / NATIONAL ECONOMY</span><span class="small-circle" id="factionSymbol">B</span></div>
       <div class="side-heading" id="empireName">BLUE COMMAND</div><div class="muted tiny" id="empireSub">Maritime homeland · Atlantic logistics</div>
       <div class="stat-cards">
-        <div class="stat-card"><div class="stat-kicker">MILITARY POINTS <span class="mono" id="mpIncome">+0 / turn</span></div><div class="big-number" id="mpValue">100</div><div class="stat-foot">Available for missions &amp; research</div></div>
+        <div class="stat-card"><div class="stat-kicker">SHARED POINTS (MP) <span class="mono" id="mpIncome">+0 / turn</span></div><div class="big-number" id="mpValue">100</div><div class="stat-foot">Ships, transport, industry &amp; operations</div></div>
         <div class="stat-card"><div class="stat-kicker">HOMELAND SOLDIERS <span class="mono" id="homeIncome">+80 / turn</span></div><div class="big-number" id="homeValue">120</div><div class="stat-foot">Must be shipped to the front</div></div>
       </div>
       <div class="section-head"><span>EUROPEAN CONTROL</span><span class="mono" id="controlText">8 / 16</span></div>
@@ -107,7 +114,7 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
       <div class="bottom-strip"><div class="strip-heading"><span class="eyebrow">SITUATION REPORT</span><span class="mono" id="reportTime">TURN 01</span></div><div id="eventFeed" class="event-feed"></div></div>
     </main>
     <aside class="rightpanel panel"><button class="panel-toggle" id="rightToggle" title="Collapse command panel" aria-label="Collapse command panel" aria-expanded="true">›</button>
-      <div class="tabs"><button class="tab active" data-tab="inspect">INSPECT</button><button class="tab" data-tab="operations">OPERATIONS</button><button class="tab" data-tab="research">R&amp;D</button><button class="tab" data-tab="siege" title="Developer testing view — not part of player information">SIEGE TEST</button></div>
+      <div class="tabs"><button class="tab active" data-tab="inspect">INSPECT</button><button class="tab" data-tab="operations">OPERATIONS</button><button class="tab" data-tab="research">R&amp;D</button><button class="tab" data-tab="fleet">FLEET</button><button class="tab" data-tab="siege" title="Developer testing view — not part of player information">SIEGE TEST</button></div>
       <div class="tab-body" id="tabContent"></div>
       <div class="right-bottom"><div class="mini-label">DESIGN PRINCIPLE</div><div class="muted tiny">Production → allocation → FIFO transit → receipt → battle. Missions change the modifiers, not the ledger.</div></div>
     </aside>
@@ -145,8 +152,8 @@ const siteDefs=[
 ];
 const techs={recon:{name:'Orbital reconnaissance',cost:60,icon:'◉',desc:'Unlock satellite sweeps. Reveal opponent inventories and supply corridors for two of your turns.'},bomber:{name:'Strategic bombers',cost:90,icon:'✈',desc:'Unlock temporary bombing missions against revealed logistics corridors and European facilities.'},defense:{name:'Air defence systems',cost:70,icon:'⛨',desc:'Protect a selected friendly facility from bombing damage for three turns.'},reach:{name:'Extended-range bombers',cost:110,icon:'⌁',desc:'Permit bombing the enemy homeland. Requires Strategic bombers.',requires:'bomber'}};
 const emptyGame = () => ({
- version:3,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
- routes:[],offensives:[],mods:[],pending:[],tech:{blue:[],red:[]},cooldowns:{blue:{recon:0,bomber:0},red:{recon:0,bomber:0}},intel:{blue:0,red:0},events:[{t:0,kind:'',msg:'Both command economies mobilized. Configure your flows and secure Europe.'}],lastLedger:{blue:[],red:[]},siteAudits:{blue:{},red:{}},siegeEvents:{},winner:null,ids:1
+ version:4,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
+ ships:[],shipyards:{b_home:{remaining:0},b_dock:{remaining:0}},routes:[],offensives:[],mods:[],pending:[],tech:{blue:[],red:[]},cooldowns:{blue:{recon:0,bomber:0},red:{recon:0,bomber:0}},intel:{blue:0,red:0},events:[{t:0,kind:'',msg:'Both command economies mobilized. Configure your flows and secure Europe.'}],lastLedger:{blue:[],red:[]},siteAudits:{blue:{},red:{}},siegeEvents:{},winner:null,ids:1
  });
 let game;
 const ui={tab:'inspect',selected:{kind:'site',id:'b_home'},siegeCity:'r_fort',routeOrigin:null,routeDest:null,routeRate:30,routePriority:5,offenseRate:35,offenseSource:null,drag:false,down:null,panX:0,panY:0,zoom:1,initialized:false,hover:null};
@@ -173,18 +180,104 @@ const transit=(a,b)=>Math.max(1,Math.ceil(hexDistance(a,b)/4));
 const escapeText=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nextId=(type)=>type+'_'+(game.ids++);
 function addRoute(owner,from,to,rate,priority=5){const a=site(from),b=site(to);if(!a||!b||a.owner!==owner||b.owner!==owner||from===to)return null;
+ // A homeland port cannot bypass the sea by sending a direct line to an inland European city.
+ if(owner==='blue'&&HOMELAND_DOCKS.has(from)&&!HOMELAND_DOCKS.has(to)&&!COASTAL_BLUE.has(to))return null;
  const id=nextId('route'),length=transit(a,b);const obj={id,owner,from,to,rate,priority,duration:length,queue:Array(length).fill(0)};game.routes.push(obj);return obj;}
+// Sea supply is finite: only coastline-to-coastline crossings use cargo ships.
+const COASTAL_BLUE=new Set(['b_home','b_dock','b_port','b_north','b_south']);
+const HOMELAND_DOCKS=new Set(['b_home','b_dock']);
+const SHIP_CAPACITY=40, SHIP_PRICE=90, SHIP_BUILD_TURNS=3;
+function seaRoute(r){return r&&r.owner==='blue'&&HOMELAND_DOCKS.has(r.from)&&COASTAL_BLUE.has(r.to)&&!HOMELAND_DOCKS.has(r.to);}
+function shipsOnRoute(id){return (game.ships||[]).filter(s=>s.routeId===id);}
+function fleetAt(p){return (game.ships||[]).filter(s=>s.owner===p);}
+function initialFleet(){
+ game.ships=[];game.shipyards={b_home:{remaining:0},b_dock:{remaining:0}};
+ const plans=[['b_home','b_port',2],['b_home','b_north',1],['b_dock','b_south',2]];
+ for(const [port,to,count] of plans)for(let i=0;i<count;i++){
+  const r=game.routes.find(x=>x.owner==='blue'&&x.from===port&&x.to===to);
+  game.ships.push({id:nextId('ship'),owner:'blue',port,routeId:r?.id||null,status:'idle',turns:0,cargo:0});
+ }
+}
+function migrateFleet(){
+ if(!Array.isArray(game.ships)){
+  game.ships=[];game.shipyards={b_home:{remaining:0},b_dock:{remaining:0}};
+  initialFleet();
+ }else game.shipyards ||= {b_home:{remaining:0},b_dock:{remaining:0}};
+}
+function beginShipBuild(portId){
+ const dock=site(portId),yard=game.shipyards[portId];
+ if(!yard||!dock||dock.owner!==game.active||yard.remaining>0||game.mp[game.active]<SHIP_PRICE)return false;
+ game.mp[game.active]-=SHIP_PRICE;yard.remaining=SHIP_BUILD_TURNS;
+ addEvent(`${dock.name} shipyard started a cargo vessel (cost ${SHIP_PRICE} MP).`);
+ render();return true;
+}
+function advanceShipyards(p,summary){
+ for(const [portId,yard] of Object.entries(game.shipyards)){
+  if(!yard.remaining||site(portId)?.owner!==p)continue;
+  yard.remaining--;
+  if(yard.remaining===0){
+   const ship={id:nextId('ship'),owner:p,port:portId,routeId:null,status:'idle',turns:0,cargo:0};
+   game.ships.push(ship);
+   summary.push(`Shipyard ${site(portId).name}: new cargo ship completed (${ship.id}).`);
+   addEvent(`${ownerName(p)} commissioned a cargo ship at ${site(portId).name}.`,'good');
+  }
+ }
+}
+function releaseRouteShips(r,ledger){
+ for(const ship of shipsOnRoute(r.id)){
+  if(ship.cargo){ledger.push({desc:'Cargo lost on cancelled sea route',where:'At sea',change:-ship.cargo});ship.cargo=0;}
+  ship.routeId=null;
+  if(ship.status==='outbound'){ship.status='return';ship.turns=r.duration;}
+ }
+}
+function advanceFleet(p,ledger,summary,audit,receipts){
+ const mine=fleetAt(p);
+ // Tick voyages already under way. Newly dispatched ships do not move until next owner turn.
+ for(const ship of mine){
+  if(ship.status==='idle')continue;
+  ship.turns=Math.max(0,ship.turns-1);
+  if(ship.turns>0)continue;
+  if(ship.status==='outbound'){
+   const rt=route(ship.routeId);
+   if(rt&&site(rt.to)?.owner===p){
+    const hit=baseModifier('route',rt.id),survived=Math.floor(ship.cargo*(1-hit)),loss=ship.cargo-survived;
+    if(loss)ledger.push({desc:'Maritime interdiction losses',where:'At sea',change:-loss});
+    receipts[rt.to]=(receipts[rt.to]||0)+survived;
+    if(audit[rt.to]){audit[rt.to].arrived+=survived;audit[rt.to].byRoute[rt.id]=(audit[rt.to].byRoute[rt.id]||0)+survived;}
+    if(survived)summary.push(`${ship.id} unloaded ${survived} soldiers at ${site(rt.to).name}.`);
+   }else if(ship.cargo)ledger.push({desc:'Maritime cargo lost: port unavailable',where:'At sea',change:-ship.cargo});
+   ship.cargo=0;ship.status='return';ship.turns=rt?.duration||Math.max(1,ship.lastDuration||2);
+  }else if(ship.status==='return'){ship.status='idle';ship.turns=0;}
+ }
+ const routes=game.routes.filter(r=>r.owner===p&&seaRoute(r)).sort((a,b)=>a.priority-b.priority||a.id.localeCompare(b.id));
+ for(const rt of routes){
+  const src=site(rt.from),dst=site(rt.to);
+  if(!src||!dst||src.owner!==p||dst.owner!==p)continue;
+  let allowance=Math.floor(rt.rate*(1-baseModifier('route',rt.id)));
+  for(const ship of shipsOnRoute(rt.id)){
+   if(ship.status!=='idle'||allowance<=0||src.troops<=0)continue;
+   const cost=upkeep(rt);
+   if(game.mp[p]<cost){summary.push(`${src.name}: insufficient MP to dispatch cargo ship.`);break;}
+   const loaded=takeSoldiers(src,Math.min(SHIP_CAPACITY,allowance),ledger,`Sea loading ${src.name} → ${dst.name} (${ship.id})`);
+   if(!loaded)continue;
+   ship.cargo=loaded;ship.status='outbound';ship.turns=rt.duration;ship.lastDuration=rt.duration;
+   game.mp[p]-=cost;allowance-=loaded;
+   summary.push(`${ship.id} departed ${src.name} → ${dst.name}: ${loaded} cargo, ETA ${ship.turns} turns.`);
+  }
+ }
+}
 function addEvent(msg,kind=''){game.events.unshift({t:game.turn,kind,msg});game.events=game.events.slice(0,22);}
 function initialRoutes(){
  addRoute('blue','b_home','b_port',36,1);addRoute('blue','b_dock','b_south',24,2);addRoute('blue','b_home','b_north',20,3);addRoute('blue','b_port','b_fort',24,1);
  addRoute('red','r_home','r_port',36,1);addRoute('red','r_home','r_city',26,2);addRoute('red','r_port','r_fort',24,1);
  addRoute('blue','b_port','b_mid',10,3);addRoute('blue','b_city','b_works',10,3);
  addRoute('red','r_port','r_mid',10,3);addRoute('red','r_city','r_east',10,3);
+ initialFleet();
 }
 const save=()=>{try{localStorage.setItem('lines-of-war-v1',JSON.stringify(game));}catch(e){}};
 function init(){
  let stored;try{stored=JSON.parse(localStorage.getItem('lines-of-war-v1')||'null');}catch(e){}
- if(stored&&Array.isArray(stored.sites)&&(stored.version===1||stored.version===2||stored.version===3)){
+ if(stored&&Array.isArray(stored.sites)&&(stored.version===1||stored.version===2||stored.version===3||stored.version===4)){
   game=stored;
   // Preserve inventory, routes, sieges and ownership, but apply new coastal geography.
   for(const [id,name,c,r,owner,kind,prod,mpProd,troops] of siteDefs){
@@ -192,7 +285,7 @@ function init(){
    if(existing){existing.c=c;existing.r=r;existing.kind=kind;}
    else game.sites.push({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0});
   }
-  game.version=3;
+  migrateFleet();game.version=4;
  } else {game=emptyGame();initialRoutes();}
  game.siteAudits ||= {blue:{},red:{}};game.siegeEvents ||= {};
  if(!site(ui.selected.id)) ui.selected={kind:'site',id:home(game.active).id};
@@ -202,7 +295,7 @@ function init(){
 function canUseTech(id,p=game.active){return game.tech[p].includes(id);}
 function baseModifier(targetType,id){const total=game.mods.filter(m=>m.type===targetType&&m.id===id).reduce((s,m)=>s+m.strength,0);return clamp(total,0,.85);}
 function damageSite(s){let dmg=baseModifier('site',s.id);if(s.shield>0)dmg*=.4;return dmg;}
-function routeStock(rt){return rt.queue.reduce((a,b)=>a+b,0);}
+function routeStock(rt){return rt.queue.reduce((a,b)=>a+b,0)+shipsOnRoute(rt.id).reduce((a,s)=>a+s.cargo,0);}
 function upkeep(rt){return Math.max(1,Math.ceil(rt.rate/20)+Math.floor(rt.duration/2));}
 function takeSoldiers(s,v,ledger,label){const n=Math.min(s.troops,Math.max(0,Math.floor(v)));s.troops-=n;if(n>0)ledger.push({desc:label,change:-n,where:s.name});return n;}
 function progressTurn(p){
@@ -223,9 +316,11 @@ function progressTurn(p){
  const income=ownSites(p).reduce((v,s)=>v+Math.floor(s.mpProd*(1-damageSite(s))),0);
  game.mp[p]=Math.min(250,game.mp[p]+income);
  summary.push(`Industrial income +${income} MP · Produced ${production} soldiers.`);
+ advanceShipyards(p,summary);
  // PHASE 2: allocate from each source in player-defined priority; immediately debit ledger.
  const mine=game.routes.filter(r=>r.owner===p).sort((a,b)=>a.priority-b.priority||a.id.localeCompare(b.id));
  for(const r of mine){
+   if(seaRoute(r))continue; // Sea cargo must be loaded onto a physical ship.
    const src=site(r.from),dest=site(r.to);if(!src||!dest||src.owner!==p||dest.owner!==p)continue;
    const cost=upkeep(r),hurt=baseModifier('route',r.id);
    const limit=Math.floor(r.rate*(1-hurt));
@@ -236,7 +331,7 @@ function progressTurn(p){
  // PHASE 3: move one tick through every FIFO. All receipts are held pending until routes finish.
  const receipts={};let delivered=0,intercepted=0;
  for(const r of mine){
-   if(!r.queue||!r.queue.length)continue;
+   if(!r.queue||!r.queue.length)continue; // Drain pre-fleet cargo on legacy routes.
    const arriving=r.queue.shift();r.queue.push(0);
    const hit=baseModifier('route',r.id);
    const survived=Math.floor(arriving*(1-hit));
@@ -245,6 +340,7 @@ function progressTurn(p){
    if(site(r.to)?.owner===p){receipts[r.to]=(receipts[r.to]||0)+survived;delivered+=survived;if(audit[r.to]){audit[r.to].arrived+=survived;audit[r.to].byRoute[r.id]=survived;}}
    else if(survived) ledger.push({desc:'Cargo lost: destination occupied',where:'Transit',change:-survived});
  }
+ advanceFleet(p,ledger,summary,audit,receipts);
  for(const [id,n] of Object.entries(receipts)){const s=site(id),before=s.troops;s.troops=Math.min(s.kind==='homeland'?400:220,s.troops+n);const accepted=s.troops-before;if(audit[id]){audit[id].received=accepted;audit[id].overflow=n-accepted;}if(accepted)ledger.push({desc:'Arrived shipments',where:s.name,change:accepted});if(n>accepted)ledger.push({desc:'Delivery overflow (storage full)',where:s.name,change:-(n-accepted)});}
  // PHASE 4: garrison upkeep and persistent attack flows.
  let maintenance=0;
@@ -301,7 +397,7 @@ function captureCity(tgt,p,summary,ledger,survivors){
  if(survivors)ledger.push({desc:`Surviving assault troops occupy ${tgt.name}`,where:tgt.name,change:survivors});
  // Flows attached to a captured node are retired: remaining goods are lost, never duplicated.
  const stranded=game.routes.filter(r=>r.from===tgt.id||r.to===tgt.id);
- for(const r of stranded){const lost=routeStock(r);if(lost)ledger.push({desc:'Route abandoned on capture',where:'Transit',change:-lost});}
+ for(const r of stranded){const lost=r.queue.reduce((a,b)=>a+b,0);if(lost)ledger.push({desc:'Route abandoned on capture',where:'Transit',change:-lost});releaseRouteShips(r,ledger);}
  game.routes=game.routes.filter(r=>r.from!==tgt.id&&r.to!==tgt.id);
  game.offensives=game.offensives.filter(o=>o.from!==tgt.id&&o.to!==tgt.id);
  game.mods=game.mods.filter(m=>!(m.type==='site'&&m.id===tgt.id)&&!(m.type==='route'&&!game.routes.some(r=>r.id===m.id)));
@@ -326,7 +422,7 @@ function resolveMissions(aggressor,defender){
 function endTurn(){if(game.winner){showWinner();return;}
  const p=game.active,enemy=opponent(p),summary=progressTurn(p),attacks=resolveMissions(p,enemy);
  game.active=enemy;game.turn++;
- if(ui.tab!=='siege'){ui.selected={kind:'site',id:home(enemy).id};ui.tab='inspect';}ui.routeOrigin=null;ui.routeDest=null;
+ if(ui.tab!=='siege'&&ui.tab!=='fleet'){ui.selected={kind:'site',id:home(enemy).id};ui.tab='inspect';}ui.routeOrigin=null;ui.routeDest=null;
  if(game.winner)showWinner();else showHandover(p,enemy,summary,attacks);
  save();render();
 }
@@ -336,7 +432,7 @@ function showHandover(p,enemy,summary,attacks){
 function showWinner(){modal(`<div class="eyebrow">CAMPAIGN COMPLETE</div><h2 class="win">${ownerName(game.winner)} VICTORY</h2><p>Every strategic city in the European theatre is under ${ownerName(game.winner).toLowerCase()} control. The enemy's continental position has collapsed.</p><p>This is the end of the playable prototype. Start a new game to test another strategy.</p><button class="btn primary full" data-action="new-game">NEW CAMPAIGN <span>→</span></button>`);}
 function modal(content){$('modalContent').innerHTML=content;$('modalBackdrop').classList.remove('hidden');}
 function closeModal(){$('modalBackdrop').classList.add('hidden');}
-function showGuide(first=false){modal(`<div class="eyebrow">${first?'WELCOME COMMANDER':'FIELD MANUAL'} / PROTOTYPE 0.8</div><h2>Win the war behind the war.</h2><p><b>Objective:</b> capture all sixteen strategic European cities. Blue's industry is across the ocean; Red's is across the eastern wasteland.</p><p><b>Each turn:</b> inspect the board, establish supply flows, commit sustained offensives, and spend military points on research and air missions. Click <b>Execute Turn</b> to run the sequential ledger.</p><div class="modal-line"><b>1.</b> Factories produce soldiers and military points.</div><div class="modal-line"><b>2.</b> Supply routes load available soldiers in priority order, travel through FIFO queues, and deliver to other warehouses.</div><div class="modal-line"><b>3.</b> Offensives consume attackers and defenders every turn until a city falls.</div><div class="modal-line"><b>4.</b> Bombing missions resolve at the opponent's next turn boundary, reducing production or logistics for two turns.</div><p>Click a friendly city to configure flows. Click an enemy city to establish an offensive. Research bombers and reconnaissance under R&amp;D.</p><button class="btn primary full" data-action="close-modal">${first?'BEGIN CAMPAIGN':'RETURN TO MAP'} <span>→</span></button>`);}
+function showGuide(first=false){modal(`<div class="eyebrow">${first?'WELCOME COMMANDER':'FIELD MANUAL'} / PROTOTYPE 0.9</div><h2>Win the war behind the war.</h2><p><b>Objective:</b> capture all sixteen strategic European cities. Blue's industry is across the ocean; Red's is across the eastern wasteland.</p><p><b>Each turn:</b> inspect the board, establish supply flows, commit sustained offensives, and spend military points on research and air missions. Click <b>Execute Turn</b> to run the sequential ledger.</p><div class="modal-line"><b>1.</b> Factories produce soldiers and military points.</div><div class="modal-line"><b>2.</b> Land routes use FIFO supply ledgers. Sea routes require real cargo ships with an outbound and return journey; new vessels are built at Blue homeland shipyards.</div><div class="modal-line"><b>3.</b> Offensives consume attackers and defenders every turn until a city falls.</div><div class="modal-line"><b>4.</b> Bombing missions resolve at the opponent's next turn boundary, reducing production or logistics for two turns.</div><p>Click a friendly city to configure flows. Click an enemy city to establish an offensive. Research bombers and reconnaissance under R&amp;D.</p><button class="btn primary full" data-action="close-modal">${first?'BEGIN CAMPAIGN':'RETURN TO MAP'} <span>→</span></button>`);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2800);}
 function render(){renderHeader();renderLeft();renderRight();drawMap();save();}
 function renderHeader(){const p=game.active,tl=$('turnLabel');$('roundLabel').textContent='ROUND '+String(Math.ceil(game.turn/2)).padStart(2,'0');tl.innerHTML=`<span class="faction-dot ${p}"></span><b>${ownerName(p)} COMMAND</b><small>YOUR ORDERS</small>`;$('endBtn').disabled=!!game.winner;$('reportTime').textContent='TURN '+String(game.turn).padStart(2,'0');}
@@ -346,12 +442,12 @@ function renderLeft(){const p=game.active;
  $('cityPips').innerHTML=euSites().map(s=>`<span title="${escapeText(s.name)}" class="${s.owner==='red'?'red':''}"></span>`).join('');
  const routes=game.routes.filter(r=>r.owner===p).sort((a,b)=>a.priority-b.priority);
  $('routeCount').textContent=routes.length;
- $('flowList').innerHTML=routes.length?routes.map((r,i)=>`<div class="flow-entry" data-select-route="${r.id}"><div class="flow-name"><span>${escapeText(site(r.from).name)} <span class="muted">→</span> ${escapeText(site(r.to).name)}</span><span class="flow-chip">#${r.priority}</span></div><div class="flow-sub">${r.rate}/turn · ${r.duration}t transit · <em>${routeStock(r)} moving</em></div></div>`).join(''):'<div class="empty-message">No active routes. Select a friendly warehouse to create one.</div>';
+ $('flowList').innerHTML=routes.length?routes.map((r,i)=>`<div class="flow-entry" data-select-route="${r.id}"><div class="flow-name"><span>${escapeText(site(r.from).name)} <span class="muted">→</span> ${escapeText(site(r.to).name)}</span><span class="flow-chip">${seaRoute(r)?'⚓ '+shipsOnRoute(r.id).length+' SHIPS':'#'+r.priority}</span></div><div class="flow-sub">${r.rate}/turn · ${r.duration}t transit · <em>${routeStock(r)} moving</em></div></div>`).join(''):'<div class="empty-message">No active routes. Select a friendly warehouse to create one.</div>';
  const ofs=game.offensives.filter(o=>o.owner===p);$('offenseCount').textContent=ofs.length;
  $('offenseList').innerHTML=ofs.length?ofs.map(o=>`<div class="flow-entry" data-select-siege="${o.to}"><div class="flow-name"><span>${escapeText(site(o.from)?.name||'?')} → ${escapeText(site(o.to)?.name||'?')}</span><span class="flow-chip">${Math.round(o.progress)}%</span></div><div class="flow-sub">${o.rate} soldiers committed / turn · <em>click to debug siege</em></div></div>`).join(''):'<div class="empty-message">No offensives underway. Select a nearby enemy city.</div>';
  $('eventFeed').innerHTML=game.events.slice(0,4).map(e=>`<div class="event-line ${e.kind}"><span class="time">T${String(e.t).padStart(2,'0')}</span><span>${escapeText(e.msg)}</span></div>`).join('');
 }
-function renderRight(){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===ui.tab));const el=$('tabContent');if(ui.tab==='research')el.innerHTML=researchHtml();else if(ui.tab==='operations')el.innerHTML=operationsHtml();else if(ui.tab==='siege')el.innerHTML=siegeHtml();else el.innerHTML=inspectHtml();}
+function renderRight(){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===ui.tab));const el=$('tabContent');if(ui.tab==='research')el.innerHTML=researchHtml();else if(ui.tab==='operations')el.innerHTML=operationsHtml();else if(ui.tab==='siege')el.innerHTML=siegeHtml();else if(ui.tab==='fleet')el.innerHTML=fleetHtml();else el.innerHTML=inspectHtml();}
 function inspectHtml(){const p=game.active,s=ui.selected;
  if(!s)return `<div class="section-kicker">STRATEGIC MAP</div><h2 class="detail-title">Select a location</h2><p class="helper">Click a strategic city, homeland or line on the map to view its ledger and issue orders.</p>`;
  if(s.kind==='route')return routeHtml(route(s.id));
@@ -362,7 +458,8 @@ function inspectHtml(){const p=game.active,s=ui.selected;
  const inflows=game.routes.filter(r=>r.to===target.id&&(r.owner===p||scanned));
  const ongoing=game.offensives.filter(o=>o.to===target.id);
  let html=`<div class="section-kicker">${target.kind.toUpperCase()} · ${ownerName(target.owner)} TERRITORY</div><h2 class="detail-title">${escapeText(target.name)}</h2><div class="detail-desc">${target.kind==='homeland'?'Industrial homeland and primary source of military production.':'Strategic European node · hex '+target.c+','+target.r+'.'}</div><div class="detail-stats"><div class="detail-stat"><span>SOLDIER INVENTORY</span><b>${stock}</b><span>${friendly?'Available for dispatch':'Enemy-held warehouse'}</span></div><div class="detail-stat"><span>PRODUCTION / TURN</span><b>${target.prod}</b><span>${penalty?`−${penalty}% air damage`:'Nominal rate'}</span></div></div>`;
- if(friendly){html+=`<div class="metric-row"><span>Industrial MP / turn</span><strong>+${target.mpProd}</strong></div><div class="metric-row"><span>Effective bomber damage</span><strong>${penalty}%</strong></div><div class="metric-row"><span>Defensive shield</span><strong>${target.shield?target.shield+' turns':'Inactive'}</strong></div><div class="detail-section"><h4>SUPPLY MANAGEMENT</h4><p class="helper">Load soldiers from this warehouse to a friendly destination each turn. Allocation respects route priority.</p><button class="btn secondary full" data-action="start-route">+ CREATE SUPPLY FLOW</button>${ui.routeOrigin===target.id?routeBuilderHtml(target):''}</div>`;
+ if(friendly){html+=`<div class="metric-row"><span>Industrial MP / turn</span><strong>+${target.mpProd}</strong></div><div class="metric-row"><span>Effective bomber damage</span><strong>${penalty}%</strong></div><div class="metric-row"><span>Defensive shield</span><strong>${target.shield?target.shield+' turns':'Inactive'}</strong></div><div class="detail-section"><h4>SUPPLY MANAGEMENT</h4><p class="helper">Land flows use route capacity. Overseas flows require cargo vessels assigned in Fleet management; a ship must return to load again.</p><button class="btn secondary full" data-action="start-route">+ CREATE SUPPLY FLOW</button>${ui.routeOrigin===target.id?routeBuilderHtml(target):''}</div>`;
+ if(game.shipyards[target.id])html+=`<div class="detail-section"><h4>PORT SHIPYARD</h4><p class="helper">Cargo vessels are constructed here using the same MP budget as research, recruitment and operations.</p><div class="metric-row"><span>Construction</span><strong>${game.shipyards[target.id].remaining?game.shipyards[target.id].remaining+' turns left':'Available'}</strong></div><button class="btn secondary full" data-action="open-fleet">OPEN FLEET MANAGEMENT</button></div>`;
  if(target.kind==='homeland')html+=`<div class="detail-section"><h4>HOMELAND MOBILIZATION</h4><p class="helper">Spend military points to recruit additional soldiers in the next production phase, or permanently expand factory output.</p><div class="small-actions"><button class="btn secondary full" data-action="recruit" data-id="${target.id}" ${game.mp[p]<40?'disabled':''}>RECRUIT 35 SOLDIERS · 40 MP</button><button class="btn ghost full" data-action="upgrade-home" data-id="${target.id}" ${game.mp[p]<100?'disabled':''}>EXPAND PRODUCTION +15/TURN · 100 MP</button></div><div class="cost-text">Queued recruits: ${target.mobilization||0} · Factory output: ${target.prod}/turn</div></div>`;
  if(canUseTech('defense')&&target.shield===0)html+=`<div class="detail-section"><h4>INFRASTRUCTURE PROTECTION</h4><p class="helper">Air defence reduces the severity of incoming bombing for three of your turns.</p><button class="btn ghost full" data-action="shield" data-id="${target.id}" ${game.mp[p]<40?'disabled':''}>DEPLOY AIR DEFENCE · 40 MP</button></div>`;
  }else{html+=`<div class="metric-row"><span>Enemy protection</span><strong>${target.shield?'Active':'Unconfirmed'}</strong></div><div class="detail-section"><h4>STRATEGIC OBJECTIVES</h4><p class="helper">An offensive is a recurring expenditure of soldiers from a nearby friendly site, resolved automatically each turn.</p>`;
@@ -413,7 +510,25 @@ function routeBuilderHtml(src){const candidates=ownSites(game.active).filter(x=>
  if(!candidates.some(x=>x.id===ui.routeDest))ui.routeDest=candidates[0].id;
  return `<div class="route-builder"><div class="section-kicker">NEW RECURRING ROUTE</div><label class="control-label">DESTINATION</label><select id="routeDest">${candidates.map(x=>`<option value="${x.id}" ${x.id===ui.routeDest?'selected':''}>${escapeText(x.name)}</option>`).join('')}</select><label class="control-label">LOAD PER TURN</label><select id="routeRate">${[10,20,30,40,50,60,80].map(n=>`<option value="${n}" ${ui.routeRate===n?'selected':''}>${n} soldiers</option>`).join('')}</select><label class="control-label">PRIORITY (LOWER = FIRST)</label><select id="routePriority">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}" ${ui.routePriority===n?'selected':''}>${n}</option>`).join('')}</select><p class="helper">Travel time: ${transit(src,site(ui.routeDest))} turns. The origin ledger is debited on loading.</p><div class="small-actions two"><button class="btn ghost" data-action="cancel-route">CANCEL</button><button class="btn primary" data-action="confirm-route">ESTABLISH</button></div></div>`;
 }
-function routeHtml(r){if(!r)return `<p class="helper">Route no longer exists.</p>`;const p=game.active;const friendly=r.owner===p,seen=friendly||game.intel[p]>0;return `<div class="section-kicker">${ownerName(r.owner)} SUPPLY FLOW</div><h2 class="detail-title">${escapeText(site(r.from).name)} → ${escapeText(site(r.to).name)}</h2><div class="detail-desc">A recurring transport corridor, simulated as a FIFO ledger.</div><div class="detail-stats"><div class="detail-stat"><span>LOAD / TURN</span><b>${seen?r.rate:'?'}</b><span>Soldiers</span></div><div class="detail-stat"><span>TRAVEL TIME</span><b>${r.duration}</b><span>Turn(s)</span></div></div><div class="metric-row"><span>Cargo in transit</span><strong>${seen?routeStock(r):'CLASSIFIED'}</strong></div><div class="metric-row"><span>Current interdiction</span><strong>${Math.round(baseModifier('route',r.id)*100)}%</strong></div>${friendly?`<div class="metric-row"><span>Priority</span><strong>#${r.priority}</strong></div><div class="metric-row"><span>Upkeep if loaded</span><strong>${upkeep(r)} MP</strong></div><div class="detail-section"><h4>FIFO TRANSPORT LEDGER</h4>${r.queue.map((n,i)=>`<div class="metric-row"><span>Stage ${i+1} · ${i===0?'next to arrive':i===r.queue.length-1?'new departures':'in transit'}</span><strong>${n}</strong></div>`).join('')}<div class="small-actions two"><button class="btn ghost" data-action="priority-up" data-id="${r.id}">↑ PRIORITY</button><button class="btn ghost" data-action="priority-down" data-id="${r.id}">↓ PRIORITY</button></div><label class="control-label">CHANGE QUANTITY</label><select id="editRouteRate">${[0,10,20,30,40,50,60,80].map(n=>`<option value="${n}" ${r.rate===n?'selected':''}>${n} / turn</option>`).join('')}</select><div class="small-actions"><button class="btn secondary full" data-action="edit-rate" data-id="${r.id}">UPDATE ALLOCATION</button><button class="btn ghost full" data-action="delete-route" data-id="${r.id}">REMOVE ROUTE (CARGO LOST)</button></div></div>`: canUseTech('bomber')&&game.intel[p]>0?`<div class="detail-section"><h4>INTERDICT CORRIDOR</h4><p class="helper">Reduce flow capacity and arriving cargo by 50% for two enemy turns.</p><button class="btn warn full" data-action="bomb-route" data-id="${r.id}" ${game.cooldowns[p].bomber||game.mp[p]<55?'disabled':''}>BOMB ROUTE · 55 MP</button></div>`:'<p class="helper">Research and deploy satellite reconnaissance to target the opponent’s supply flows.</p>'}`;}
+function routeHtml(r){if(!r)return `<p class="helper">Route no longer exists.</p>`;const p=game.active;const friendly=r.owner===p,seen=friendly||game.intel[p]>0;return `<div class="section-kicker">${ownerName(r.owner)} ${seaRoute(r)?'MARITIME':'LAND'} SUPPLY FLOW</div><h2 class="detail-title">${escapeText(site(r.from).name)} → ${escapeText(site(r.to).name)}</h2><div class="detail-desc">${seaRoute(r)?'Cargo vessels must be allocated in the Fleet tab. Loading is limited by fleet capacity and shipping cycles.':'A recurring land transport corridor, simulated as a FIFO ledger.'}</div><div class="detail-stats"><div class="detail-stat"><span>LOAD / TURN</span><b>${seen?r.rate:'?'}</b><span>Soldiers</span></div><div class="detail-stat"><span>TRAVEL TIME</span><b>${r.duration}</b><span>Turn(s)</span></div></div><div class="metric-row"><span>Cargo in transit</span><strong>${seen?routeStock(r):'CLASSIFIED'}</strong></div><div class="metric-row"><span>Current interdiction</span><strong>${Math.round(baseModifier('route',r.id)*100)}%</strong></div>${seaRoute(r)?`<div class="metric-row"><span>Assigned cargo ships</span><strong>${seen?shipsOnRoute(r.id).length:'CLASSIFIED'}</strong></div>`:''}${friendly?`<div class="metric-row"><span>Priority</span><strong>#${r.priority}</strong></div><div class="metric-row"><span>Upkeep if loaded</span><strong>${upkeep(r)} MP</strong></div><div class="detail-section"><h4>FIFO TRANSPORT LEDGER</h4>${r.queue.map((n,i)=>`<div class="metric-row"><span>Stage ${i+1} · ${i===0?'next to arrive':i===r.queue.length-1?'new departures':'in transit'}</span><strong>${n}</strong></div>`).join('')}<div class="small-actions two"><button class="btn ghost" data-action="priority-up" data-id="${r.id}">↑ PRIORITY</button><button class="btn ghost" data-action="priority-down" data-id="${r.id}">↓ PRIORITY</button></div><label class="control-label">CHANGE QUANTITY</label><select id="editRouteRate">${[0,10,20,30,40,50,60,80].map(n=>`<option value="${n}" ${r.rate===n?'selected':''}>${n} / turn</option>`).join('')}</select><div class="small-actions"><button class="btn secondary full" data-action="edit-rate" data-id="${r.id}">UPDATE ALLOCATION</button><button class="btn ghost full" data-action="delete-route" data-id="${r.id}">REMOVE ROUTE (CARGO LOST)</button></div></div>`: canUseTech('bomber')&&game.intel[p]>0?`<div class="detail-section"><h4>INTERDICT CORRIDOR</h4><p class="helper">Reduce flow capacity and arriving cargo by 50% for two enemy turns.</p><button class="btn warn full" data-action="bomb-route" data-id="${r.id}" ${game.cooldowns[p].bomber||game.mp[p]<55?'disabled':''}>BOMB ROUTE · 55 MP</button></div>`:'<p class="helper">Research and deploy satellite reconnaissance to target the opponent’s supply flows.</p>'}`;}
+function fleetHtml(){
+ const p=game.active,owned=fleetAt(p),idle=owned.filter(s=>s.status==='idle'),sailing=owned.filter(s=>s.status!=='idle');
+ const carrying=owned.reduce((n,s)=>n+s.cargo,0),routes=game.routes.filter(r=>r.owner===p&&seaRoute(r));
+ let html=`<div class="section-kicker">MARITIME LOGISTICS / ${ownerName(p)}</div><h2 class="detail-title">Cargo fleet & shipyards</h2><p class="detail-desc">Ships carry soldiers between overseas ports. They must sail back before loading again. Shipbuilding and military spending use the same MP balance.</p>`;
+ html+=`<div class="detail-stats"><div class="detail-stat"><span>CARGO SHIPS</span><b>${owned.length}</b><span>${idle.length} in port / ${sailing.length} sailing</span></div><div class="detail-stat"><span>CARGO AT SEA</span><b>${carrying}</b><span>${SHIP_CAPACITY} units per ship</span></div></div>`;
+ html+=`<div class="metric-row"><span>Shared budget</span><strong>${money(game.mp[p])} MP</strong></div><div class="metric-row"><span>Ships assigned</span><strong>${owned.filter(s=>s.routeId).length} / ${owned.length}</strong></div>`;
+ html+=`<div class="detail-section"><h4>SHIPYARDS</h4><p class="helper">Each yard builds one ship at a time. Cost ${SHIP_PRICE} MP, ${SHIP_BUILD_TURNS} owner turns; the completed ship appears at that port.</p>`;
+ const yards=Object.entries(game.shipyards).filter(([id])=>site(id)?.owner===p);
+ html+=yards.length?yards.map(([id,y])=>`<div class="fleet-card"><strong>${escapeText(site(id).name)}</strong><div class="metric-row"><span>Build slot</span><strong>${y.remaining?y.remaining+' turns left':'Ready'}</strong></div><div class="metric-row"><span>Home fleet</span><strong>${owned.filter(s=>s.port===id).length} ships</strong></div><button class="btn secondary full" data-action="build-ship" data-id="${id}" ${y.remaining||game.mp[p]<SHIP_PRICE?'disabled':''}>BUILD CARGO SHIP · ${SHIP_PRICE} MP</button></div>`).join(''):'<div class="empty-message">No shipyard under your control.</div>';
+ html+=`</div><div class="detail-section"><h4>SHIP ASSIGNMENTS</h4><p class="helper">Ships can be reassigned only when docked at their home port. Maritime routes use these ships rather than an unlimited automatic pipeline.</p>`;
+ html+=owned.length?owned.map(ship=>{
+  const rt=route(ship.routeId),possible=routes.filter(r=>r.from===ship.port),status=ship.status==='idle'?'IN PORT':ship.status==='outbound'?'OUTBOUND':'RETURNING';
+  const label=rt?`${site(rt.from)?.name} → ${site(rt.to)?.name}`:'Unassigned';
+  return `<div class="fleet-card"><div class="flow-name"><strong>${escapeText(ship.id.toUpperCase())}</strong><span class="flow-chip">${status}</span></div><div class="flow-sub">Home: ${escapeText(site(ship.port)?.name||'?')} · ${SHIP_CAPACITY} capacity</div><div class="metric-row"><span>Route</span><strong>${escapeText(label)}</strong></div><div class="metric-row"><span>On board</span><strong>${ship.cargo}</strong></div><div class="metric-row"><span>Voyage timer</span><strong>${ship.turns||0} turns</strong></div><label class="control-label">ASSIGN TO SEA ROUTE</label><select id="shipRoute_${ship.id}" ${ship.status!=='idle'?'disabled':''}><option value="">— Unassigned —</option>${possible.map(r=>`<option value="${r.id}" ${r.id===ship.routeId?'selected':''}>${escapeText(site(r.to).name)} · ${r.duration}t each way</option>`).join('')}</select><button class="btn ghost full" data-action="assign-ship" data-id="${ship.id}" ${ship.status!=='idle'?'disabled':''}>APPLY ASSIGNMENT</button></div>`;
+ }).join(''):'<div class="empty-message">No cargo vessels. Use an owned shipyard to produce one.</div>';
+ html+=`</div><div class="detail-section"><h4>ACTIVE SEA ROUTES</h4>${routes.length?routes.map(r=>`<div class="metric-row"><span>${escapeText(site(r.from).name)} → ${escapeText(site(r.to).name)}</span><strong>${shipsOnRoute(r.id).length} ships</strong></div>`).join(''):'<p class="helper">No maritime routes. Create one from an owned homeland port to a friendly European coastal port.</p>'}</div>`;
+ return html;
+}
 function researchHtml(){const p=game.active;return `<div class="section-kicker">MILITARY INDUSTRIAL COMPLEX</div><h2 class="detail-title">Research & development</h2><p class="detail-desc">One-off unlocks paid with military points. A capability remains available after purchase; missions still have costs and cooldowns.</p><div class="detail-section">${Object.entries(techs).map(([id,t])=>{const unlocked=canUseTech(id),blocked=t.requires&&!canUseTech(t.requires);return `<div class="tech-card"><div class="tech-heading"><span class="tech-name"><span class="tech-icon">${t.icon}</span>${t.name}</span>${unlocked?'<span class="unlocked">✓ UNLOCKED</span>':''}</div><div class="tech-desc">${t.desc}</div><div class="tech-foot"><span class="tech-cost">${unlocked?'PERMANENT':t.cost+' MP'}</span>${unlocked?'<span class="unlocked">ACTIVE</span>':`<button class="btn small secondary" data-action="buy-tech" data-id="${id}" ${blocked||game.mp[p]<t.cost?'disabled':''}>RESEARCH</button>`}</div></div>`}).join('')}</div>`;}
 function operationsHtml(){const p=game.active,scanned=game.intel[p]>0;const rec=canUseTech('recon'),bomb=canUseTech('bomber');return `<div class="section-kicker">THE STRATEGIC COMMAND DESK</div><h2 class="detail-title">Operations</h2><p class="detail-desc">Spend military points on intelligence and short-lived strikes. Operations are resolved before the adversary's next accounting cycle.</p><div class="detail-section"><h4>ORBITAL RECONNAISSANCE</h4><div class="detail-stats"><div class="detail-stat"><span>ENEMY INTELLIGENCE</span><b>${scanned?'LIVE':'HIDDEN'}</b><span>${scanned?game.intel[p]+' of your turns left':'Unrevealed logistics'}</span></div><div class="detail-stat"><span>SCAN COOLDOWN</span><b>${game.cooldowns[p].recon}</b><span>Player turns</span></div></div><button class="btn secondary full" data-action="scan" ${!rec||game.mp[p]<25||game.cooldowns[p].recon?'disabled':''}>SATELLITE SWEEP · 25 MP</button><div class="cost-text">${!rec?'Research Orbital reconnaissance first.':'Reveal enemy stocks and routes, then select routes for strikes.'}</div></div><div class="detail-section"><h4>STRATEGIC AIR FORCE</h4><div class="metric-row"><span>Bombers</span><strong>${bomb?'UNLOCKED':'LOCKED'}</strong></div><div class="metric-row"><span>Mission cooldown</span><strong>${game.cooldowns[p].bomber} player turns</strong></div><p class="helper">Select any enemy European facility on the map to launch a bombing mission. With reconnaissance, enemy transport corridors become selectable targets.</p></div>${scanned?`<div class="detail-section"><h4>REVEALED ENEMY ROUTES</h4>${game.routes.filter(r=>r.owner!==p).map(r=>`<div class="flow-entry" data-select-route="${r.id}"><div class="flow-name"><span>${escapeText(site(r.from).name)} → ${escapeText(site(r.to).name)}</span><span class="flow-chip">${r.rate}/t</span></div><div class="flow-sub">${routeStock(r)} moving · ${Math.round(baseModifier('route',r.id)*100)}% disrupted</div></div>`).join('')||'<div class="empty-message">No enemy routes currently active.</div>'}</div>`:''}<div class="detail-section"><h4>YOUR ACTIVE MODIFIERS</h4>${game.mods.filter(m=>m.type==='site'?site(m.id)?.owner===p:route(m.id)?.owner===p).map(m=>`<div class="metric-row"><span>${escapeText(m.type==='site'?site(m.id)?.name||'Facility':'Transport corridor')}</span><strong>−${Math.round(m.strength*100)}% · ${m.turns}t</strong></div>`).join('')||'<p class="helper">No current enemy damage penalties.</p>'}</div>`;}
 function setSelected(kind,id){ui.selected={kind,id};if(ui.tab==='siege'&&kind==='site'&&site(id)&&european(site(id))){ui.siegeCity=id;}else{ui.tab='inspect';}ui.routeOrigin=null;render();}
@@ -431,13 +546,21 @@ function addOffense(){const t=site(ui.selected.id),p=game.active;const src=site(
 function executeAction(button){const a=button.dataset.action,id=button.dataset.id,p=game.active;
  switch(a){
  case 'close-modal':closeModal();return;
+ case 'open-fleet':ui.tab='fleet';renderRight();return;
+ case 'build-ship':if(beginShipBuild(id))toast('Cargo ship construction started.');return;
+ case 'assign-ship':{const ship=game.ships.find(s=>s.id===id&&s.owner===p),desired=$('shipRoute_'+id)?.value||null;
+  if(!ship||ship.status!=='idle')return;
+  const rt=desired?route(desired):null;
+  if(rt&&(!seaRoute(rt)||rt.owner!==p||rt.from!==ship.port))return;
+  ship.routeId=rt?.id||null;toast(rt?'Ship assigned to maritime route.':'Ship released into harbour reserve.');render();return;}
+
  case 'new-game':if(confirm('Begin a new campaign? Saved progress will be replaced.')){game=emptyGame();initialRoutes();ui.selected={kind:'site',id:'b_home'};ui.tab='inspect';closeModal();fitMap();render();}return;
  case 'start-route':ui.routeOrigin=ui.selected.id;ui.routeDest=null;ui.routeRate=30;ui.routePriority=5;renderRight();return;
  case 'cancel-route':ui.routeOrigin=null;ui.routeDest=null;renderRight();return;
  case 'confirm-route':{const origin=site(ui.routeOrigin),dest=site($('routeDest')?.value);const rate=Number($('routeRate')?.value),priority=Number($('routePriority')?.value);if(!origin||!dest)return;const created=addRoute(p,origin.id,dest.id,rate,priority);if(created){toast(`${origin.name} → ${dest.name}: ${rate}/turn established.`);addEvent(`${ownerName(p)} established a ${rate}/turn supply corridor.`);ui.routeOrigin=null;ui.routeDest=null;render();}return;}
  case 'edit-rate':{const r=route(id);if(r?.owner===p){r.rate=Number($('editRouteRate').value)||0;toast('Flow allocation updated.');render();}return;}
  case 'priority-up':case 'priority-down':{const r=route(id);if(r?.owner===p){r.priority=clamp(r.priority+(a==='priority-up'?-1:1),1,9);render();}return;}
- case 'delete-route':{const r=route(id);if(r?.owner===p){if(routeStock(r)>0&&!confirm('This will discard all soldiers in transit on this route. Proceed?'))return;game.routes=game.routes.filter(x=>x.id!==id);ui.selected={kind:'site',id:r.from};toast('Route removed.');render();}return;}
+ case 'delete-route':{const r=route(id);if(r?.owner===p){if(routeStock(r)>0&&!confirm('This will discard all soldiers in transit on this route. Proceed?'))return;const ledger=game.lastLedger[p]||[];releaseRouteShips(r,ledger);game.routes=game.routes.filter(x=>x.id!==id);ui.selected={kind:'site',id:r.from};toast('Route removed. Cargo at sea lost; vessels return to port.');render();}return;}
  case 'set-offense':addOffense();return;
  case 'cancel-offense':game.offensives=game.offensives.filter(o=>o.id!==id||o.owner!==p);toast('Offensive suspended.');render();return;
  case 'buy-tech':techPurchase(id);return;
