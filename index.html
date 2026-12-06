@@ -192,6 +192,7 @@ const siteDefs=[
  ['r_city','Morrow',19,3,'red','city',12,14,80],
  ['r_port','Blackwater',20,9,'red','port',8,12,70],
  ['r_home','Vostok',29,6,'red','homeland',80,70,120],
+ ['r_dock','Karsk',29,10,'red','homeland',35,26,80],
  // Additional strategic sites: same warehouse and ownership mechanics as the original eight.
  ['b_north','Northpoint',11,1,'blue','port',3,5,45],
  ['b_mid','Dunmere',12,7,'blue','city',7,7,48],
@@ -210,13 +211,15 @@ const MILITARY_PRODUCTS={
  navy:{label:'Navy',asset:'Warship',cost:100,turns:4,icon:'⚓'},
  air:{label:'Air Force',asset:'Aircraft',cost:75,turns:3,icon:'✈'}
 };
-const INDUSTRY_HOME={blue:'b_home',red:'r_home'};
-const makeIndustries=()=>Object.fromEntries(['blue','red'].flatMap(p=>Object.keys(MILITARY_PRODUCTS).map(branch=>[
- p+'_'+branch,{id:p+'_'+branch,owner:p,branch,siteId:INDUSTRY_HOME[p],queue:[],built:0}
-])));
+const INDUSTRY_HOMES={blue:['b_home','b_dock'],red:['r_home','r_dock']};
+const COMPLEX_LAYOUT=['army','navy','air',null,null,null];
+const complexTiles=s=>COMPLEX_LAYOUT.map((branch,i)=>({branch,index:i,c:s.c-1+(i%3),r:s.r+Math.floor(i/3)}));
+const makeIndustries=()=>Object.fromEntries(['blue','red'].flatMap(p=>INDUSTRY_HOMES[p].flatMap(siteId=>Object.keys(MILITARY_PRODUCTS).map(branch=>[
+ siteId+'_'+branch,{id:siteId+'_'+branch,owner:p,branch,siteId,queue:[],built:0,stock:0}
+]))));
 const techs={recon:{name:'Orbital reconnaissance',cost:60,icon:'◉',desc:'Unlock satellite sweeps. Reveal opponent inventories and supply corridors for two of your turns.'},bomber:{name:'Strategic bombers',cost:90,icon:'✈',desc:'Unlock temporary bombing missions against revealed logistics corridors and European facilities.'},defense:{name:'Air defence systems',cost:70,icon:'⛨',desc:'Protect a selected friendly facility from bombing damage for three turns.'},reach:{name:'Extended-range bombers',cost:110,icon:'⌁',desc:'Permit bombing the enemy homeland. Requires Strategic bombers.',requires:'bomber'}};
 const emptyGame = () => ({
- version:5,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
+ version:6,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
  ships:[],shipyards:{b_home:{remaining:0},b_dock:{remaining:0}},industries:makeIndustries(),militaryAssets:{blue:{army:0,navy:0,air:0},red:{army:0,navy:0,air:0}},routes:[],offensives:[],mods:[],pending:[],tech:{blue:[],red:[]},cooldowns:{blue:{recon:0,bomber:0},red:{recon:0,bomber:0}},intel:{blue:0,red:0},events:[{t:0,kind:'',msg:'Both command economies mobilized. Configure your flows and secure Europe.'}],lastLedger:{blue:[],red:[]},siteAudits:{blue:{},red:{}},siegeEvents:{},winner:null,ids:1
  });
 let game;
@@ -263,20 +266,28 @@ function initialFleet(){
  }
 }
 function migrateIndustries(){
- if(!game.industries||typeof game.industries!=='object')game.industries=makeIndustries();
- for(const [id,def] of Object.entries(makeIndustries()))if(!game.industries[id])game.industries[id]=def;
- for(const factory of Object.values(game.industries)){
-  if(!Array.isArray(factory.queue))factory.queue=[];
-  factory.built ||= 0;
+ const old=game.industries||{},fresh=makeIndustries();
+ // Move v1.1 single-factory progress to the first homeland, without duplicating its output.
+ for(const p of ['blue','red'])for(const branch of Object.keys(MILITARY_PRODUCTS)){
+  const legacy=old[p+'_'+branch],id=INDUSTRY_HOMES[p][0]+'_'+branch;
+  if(legacy&&!old[id])fresh[id]={...fresh[id],queue:legacy.queue||[],built:legacy.built||0,stock:legacy.stock||0};
  }
+ for(const [id,value] of Object.entries(old))if(fresh[id])fresh[id]={...fresh[id],...value,id,siteId:fresh[id].siteId};
+ for(const factory of Object.values(fresh)){if(!Array.isArray(factory.queue))factory.queue=[];factory.built ||=0;factory.stock ||=0;}
+ game.industries=fresh;
  game.militaryAssets ||= {};
  for(const p of ['blue','red']){
   game.militaryAssets[p] ||= {};
   for(const branch of Object.keys(MILITARY_PRODUCTS))game.militaryAssets[p][branch] ||= 0;
+  // Previously produced stocks predate per-factory inventories. Keep these at the first homeland.
+  for(const branch of Object.keys(MILITARY_PRODUCTS)){
+   const existing=INDUSTRY_HOMES[p].reduce((n,id)=>n+(fresh[id+'_'+branch]?.stock||0),0),gap=game.militaryAssets[p][branch]-existing;
+   if(gap>0)fresh[INDUSTRY_HOMES[p][0]+'_'+branch].stock+=gap;
+  }
  }
 }
 function orderMilitaryAsset(branch){
- const p=game.active,spec=MILITARY_PRODUCTS[branch],factory=game.industries?.[p+'_'+branch];
+ const p=game.active,spec=MILITARY_PRODUCTS[branch],factory=game.industries?.[branch];
  if(!spec||!factory||factory.owner!==p||factory.queue.length||game.mp[p]<spec.cost)return false;
  game.mp[p]-=spec.cost;
  factory.queue.push({remaining:spec.turns});
@@ -290,6 +301,7 @@ function advanceIndustries(p,summary){
   if(job.remaining!==0)continue;
   factory.queue.shift();
   game.militaryAssets[p][factory.branch]++;
+  factory.stock++;
   factory.built++;
   const spec=MILITARY_PRODUCTS[factory.branch];
   summary.push(`${spec.label} industry completed 1 ${spec.asset.toLowerCase()} at ${site(factory.siteId)?.name||'homeland'}.`);
@@ -367,7 +379,7 @@ function advanceFleet(p,ledger,summary,audit,receipts){
 function addEvent(msg,kind=''){game.events.unshift({t:game.turn,kind,msg});game.events=game.events.slice(0,22);}
 function initialRoutes(){
  addRoute('blue','b_home','b_port',36,1);addRoute('blue','b_dock','b_south',24,2);addRoute('blue','b_home','b_north',20,3);addRoute('blue','b_port','b_fort',24,1);
- addRoute('red','r_home','r_port',36,1);addRoute('red','r_home','r_city',26,2);addRoute('red','r_port','r_fort',24,1);
+ addRoute('red','r_home','r_port',36,1);addRoute('red','r_home','r_city',26,2);addRoute('red','r_dock','r_mid',24,2);addRoute('red','r_port','r_fort',24,1);
  addRoute('blue','b_port','b_mid',10,3);addRoute('blue','b_city','b_works',10,3);
  addRoute('red','r_port','r_mid',10,3);addRoute('red','r_city','r_east',10,3);
  initialFleet();
@@ -375,7 +387,7 @@ function initialRoutes(){
 const save=()=>{try{localStorage.setItem('lines-of-war-v1',JSON.stringify(game));}catch(e){}};
 function init(){
  let stored;try{stored=JSON.parse(localStorage.getItem('lines-of-war-v1')||'null');}catch(e){}
- if(stored&&Array.isArray(stored.sites)&&(stored.version===1||stored.version===2||stored.version===3||stored.version===4||stored.version===5)){
+ if(stored&&Array.isArray(stored.sites)&&(stored.version===1||stored.version===2||stored.version===3||stored.version===4||stored.version===5||stored.version===6)){
   game=stored;
   // Preserve inventory, routes, sieges and ownership, but apply new coastal geography.
   for(const [id,name,c,r,owner,kind,prod,mpProd,troops] of siteDefs){
@@ -386,7 +398,7 @@ function init(){
   migrateFleet();game.version=4;
  } else {game=emptyGame();initialRoutes();}
  game.siteAudits ||= {blue:{},red:{}};game.siegeEvents ||= {};
- migrateIndustries();game.version=5;
+ migrateIndustries();game.version=6;
  if(!site(ui.selected.id)) ui.selected={kind:'site',id:home(game.active).id};
  setupEvents();fitMap();render();
  if(!stored) showGuide(true);
