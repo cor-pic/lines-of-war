@@ -119,6 +119,13 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
  .body-grid.left-collapsed.right-collapsed{grid-template-columns:44px minmax(0,1fr) 44px}
  .header-budget-label{display:none}
 }
+
+/* v1.1: simple Army, Navy and Air Force industrial production */
+.general-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.industry-card{padding:12px 10px;margin:12px 0;background:#172b38;border:1px solid #355064;border-radius:6px}
+.industry-card .flow-name{font-size:13px}
+.industry-card .metric-row{font-size:10px}
+.industry-card .btn{margin-top:11px;font-size:10px}
 </style>
 </head>
 <body>
@@ -133,6 +140,7 @@ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
       <div class="general-tabs" role="group" aria-label="National command sections">
  <button class="general-tab active" data-general-tab="overview">OVERVIEW</button>
  <button class="general-tab" data-general-tab="fleet">FLEET</button>
+ <button class="general-tab" data-general-tab="industry">INDUSTRY</button>
  <button class="general-tab" data-general-tab="research">R&amp;D</button>
  <button class="general-tab" data-general-tab="operations">OPERATIONS</button>
  </div>
@@ -196,10 +204,20 @@ const siteDefs=[
  ['r_south','Southwatch',20,12,'red','port',5,6,45],
  ['r_works','Ashford',18,9,'red','city',8,8,55]
 ];
+// Prototype military-industrial base: one specialized facility per branch and faction.
+const MILITARY_PRODUCTS={
+ army:{label:'Army',asset:'Ground equipment',cost:35,turns:2,icon:'⚙'},
+ navy:{label:'Navy',asset:'Warship',cost:100,turns:4,icon:'⚓'},
+ air:{label:'Air Force',asset:'Aircraft',cost:75,turns:3,icon:'✈'}
+};
+const INDUSTRY_HOME={blue:'b_home',red:'r_home'};
+const makeIndustries=()=>Object.fromEntries(['blue','red'].flatMap(p=>Object.keys(MILITARY_PRODUCTS).map(branch=>[
+ p+'_'+branch,{id:p+'_'+branch,owner:p,branch,siteId:INDUSTRY_HOME[p],queue:[],built:0}
+])));
 const techs={recon:{name:'Orbital reconnaissance',cost:60,icon:'◉',desc:'Unlock satellite sweeps. Reveal opponent inventories and supply corridors for two of your turns.'},bomber:{name:'Strategic bombers',cost:90,icon:'✈',desc:'Unlock temporary bombing missions against revealed logistics corridors and European facilities.'},defense:{name:'Air defence systems',cost:70,icon:'⛨',desc:'Protect a selected friendly facility from bombing damage for three turns.'},reach:{name:'Extended-range bombers',cost:110,icon:'⌁',desc:'Permit bombing the enemy homeland. Requires Strategic bombers.',requires:'bomber'}};
 const emptyGame = () => ({
- version:4,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
- ships:[],shipyards:{b_home:{remaining:0},b_dock:{remaining:0}},routes:[],offensives:[],mods:[],pending:[],tech:{blue:[],red:[]},cooldowns:{blue:{recon:0,bomber:0},red:{recon:0,bomber:0}},intel:{blue:0,red:0},events:[{t:0,kind:'',msg:'Both command economies mobilized. Configure your flows and secure Europe.'}],lastLedger:{blue:[],red:[]},siteAudits:{blue:{},red:{}},siegeEvents:{},winner:null,ids:1
+ version:5,active:'blue',turn:1,mp:{blue:100,red:100},sites:siteDefs.map(([id,name,c,r,owner,kind,prod,mpProd,troops])=>({id,name,c,r,owner,kind,prod,mpProd,troops,shield:0,occupation:0,mobilization:0})),
+ ships:[],shipyards:{b_home:{remaining:0},b_dock:{remaining:0}},industries:makeIndustries(),militaryAssets:{blue:{army:0,navy:0,air:0},red:{army:0,navy:0,air:0}},routes:[],offensives:[],mods:[],pending:[],tech:{blue:[],red:[]},cooldowns:{blue:{recon:0,bomber:0},red:{recon:0,bomber:0}},intel:{blue:0,red:0},events:[{t:0,kind:'',msg:'Both command economies mobilized. Configure your flows and secure Europe.'}],lastLedger:{blue:[],red:[]},siteAudits:{blue:{},red:{}},siegeEvents:{},winner:null,ids:1
  });
 let game;
 const ui={tab:'inspect',generalTab:'overview',selected:{kind:'site',id:'b_home'},siegeCity:'r_fort',routeOrigin:null,routeDest:null,routeRate:30,routePriority:5,offenseRate:35,offenseSource:null,drag:false,down:null,panX:0,panY:0,zoom:1,initialized:false,hover:null};
@@ -242,6 +260,40 @@ function initialFleet(){
  for(const [port,to,count] of plans)for(let i=0;i<count;i++){
   const r=game.routes.find(x=>x.owner==='blue'&&x.from===port&&x.to===to);
   game.ships.push({id:nextId('ship'),owner:'blue',port,routeId:r?.id||null,status:'idle',turns:0,cargo:0});
+ }
+}
+function migrateIndustries(){
+ if(!game.industries||typeof game.industries!=='object')game.industries=makeIndustries();
+ for(const [id,def] of Object.entries(makeIndustries()))if(!game.industries[id])game.industries[id]=def;
+ for(const factory of Object.values(game.industries)){
+  if(!Array.isArray(factory.queue))factory.queue=[];
+  factory.built ||= 0;
+ }
+ game.militaryAssets ||= {};
+ for(const p of ['blue','red']){
+  game.militaryAssets[p] ||= {};
+  for(const branch of Object.keys(MILITARY_PRODUCTS))game.militaryAssets[p][branch] ||= 0;
+ }
+}
+function orderMilitaryAsset(branch){
+ const p=game.active,spec=MILITARY_PRODUCTS[branch],factory=game.industries?.[p+'_'+branch];
+ if(!spec||!factory||factory.owner!==p||factory.queue.length||game.mp[p]<spec.cost)return false;
+ game.mp[p]-=spec.cost;
+ factory.queue.push({remaining:spec.turns});
+ addEvent(`${ownerName(p)} ordered ${spec.asset.toLowerCase()} at ${site(factory.siteId)?.name||'homeland'} (${spec.cost} MP).`);
+ render();return true;
+}
+function advanceIndustries(p,summary){
+ for(const factory of Object.values(game.industries||{})){
+  if(factory.owner!==p||!factory.queue.length)continue;
+  const job=factory.queue[0];job.remaining=Math.max(0,job.remaining-1);
+  if(job.remaining!==0)continue;
+  factory.queue.shift();
+  game.militaryAssets[p][factory.branch]++;
+  factory.built++;
+  const spec=MILITARY_PRODUCTS[factory.branch];
+  summary.push(`${spec.label} industry completed 1 ${spec.asset.toLowerCase()} at ${site(factory.siteId)?.name||'homeland'}.`);
+  addEvent(`${ownerName(p)} produced ${spec.asset.toLowerCase()} at ${site(factory.siteId)?.name||'homeland'}.`,'good');
  }
 }
 function migrateFleet(){
@@ -334,6 +386,7 @@ function init(){
   migrateFleet();game.version=4;
  } else {game=emptyGame();initialRoutes();}
  game.siteAudits ||= {blue:{},red:{}};game.siegeEvents ||= {};
+ migrateIndustries();game.version=5;
  if(!site(ui.selected.id)) ui.selected={kind:'site',id:home(game.active).id};
  setupEvents();fitMap();render();
  if(!stored) showGuide(true);
@@ -363,6 +416,7 @@ function progressTurn(p){
  game.mp[p]=Math.min(250,game.mp[p]+income);
  summary.push(`Industrial income +${income} MP · Produced ${production} soldiers.`);
  advanceShipyards(p,summary);
+ advanceIndustries(p,summary);
  // PHASE 2: allocate from each source in player-defined priority; immediately debit ledger.
  const mine=game.routes.filter(r=>r.owner===p).sort((a,b)=>a.priority-b.priority||a.id.localeCompare(b.id));
  for(const r of mine){
@@ -502,6 +556,7 @@ function renderGeneral(){
  if(tab==='research')el.innerHTML=researchHtml();
  else if(tab==='operations')el.innerHTML=operationsHtml();
  else if(tab==='fleet')el.innerHTML=fleetHtml();
+ else if(tab==='industry')el.innerHTML=industryHtml();
  else el.innerHTML='';
 }
 function renderRight(){
@@ -589,6 +644,24 @@ function fleetHtml(){
  html+=`</div><div class="detail-section"><h4>ACTIVE SEA ROUTES</h4>${routes.length?routes.map(r=>`<div class="metric-row"><span>${escapeText(site(r.from).name)} → ${escapeText(site(r.to).name)}</span><strong>${shipsOnRoute(r.id).length} ships</strong></div>`).join(''):'<p class="helper">No maritime routes. Create one from an owned homeland port to a friendly European coastal port.</p>'}</div>`;
  return html;
 }
+function industryHtml(){
+ const p=game.active,owned=Object.values(game.industries||{}).filter(x=>x.owner===p);
+ let html=`<div class="section-kicker">MILITARY INDUSTRIAL COMPLEX / ${ownerName(p)}</div><h2 class="detail-title">Industrial production</h2><p class="detail-desc">One specialized production facility for each service. Orders are paid from the same points budget as cargo ships and operations. Completed equipment enters a strategic reserve at the homeland; deployment and combat integration come later.</p>`;
+ html+=`<div class="metric-row"><span>Shared points</span><strong>${money(game.mp[p])} MP</strong></div>`;
+ for(const branch of ['army','navy','air']){
+  const spec=MILITARY_PRODUCTS[branch],factory=owned.find(x=>x.branch===branch),job=factory?.queue?.[0],stock=game.militaryAssets?.[p]?.[branch]||0;
+  html+=`<div class="industry-card"><div class="flow-name"><strong>${spec.icon} ${spec.label}</strong><span class="flow-chip">${job?'BUILDING':'AVAILABLE'}</span></div>
+  <div class="flow-sub">1 ${spec.label.toLowerCase()} factory · ${escapeText(site(factory?.siteId)?.name||'homeland')}</div>
+  <div class="metric-row"><span>Product</span><strong>${spec.asset}</strong></div>
+  <div class="metric-row"><span>Equipment reserve</span><strong>${stock}</strong></div>
+  <div class="metric-row"><span>Manufactured to date</span><strong>${factory?.built||0}</strong></div>
+  <div class="metric-row"><span>Construction queue</span><strong>${job?job.remaining+' owner turn(s) left':'Idle'}</strong></div>
+  <div class="metric-row"><span>Order</span><strong>${spec.cost} MP · ${spec.turns} turns</strong></div>
+  <button class="btn secondary full" data-action="build-military" data-id="${branch}" ${job||game.mp[p]<spec.cost?'disabled':''}>BUILD 1 ${spec.asset.toUpperCase()} · ${spec.cost} MP</button></div>`;
+ }
+ html+=`<p class="helper">Prototype limitation: manufactured equipment is tracked separately from soldiers and cargo ships. It does not yet change combat power or occupy shipping capacity. The inventories will become the basis of the future military logistics layer.</p>`;
+ return html;
+}
 function researchHtml(){const p=game.active;return `<div class="section-kicker">MILITARY INDUSTRIAL COMPLEX</div><h2 class="detail-title">Research & development</h2><p class="detail-desc">One-off unlocks paid with military points. A capability remains available after purchase; missions still have costs and cooldowns.</p><div class="detail-section">${Object.entries(techs).map(([id,t])=>{const unlocked=canUseTech(id),blocked=t.requires&&!canUseTech(t.requires);return `<div class="tech-card"><div class="tech-heading"><span class="tech-name"><span class="tech-icon">${t.icon}</span>${t.name}</span>${unlocked?'<span class="unlocked">✓ UNLOCKED</span>':''}</div><div class="tech-desc">${t.desc}</div><div class="tech-foot"><span class="tech-cost">${unlocked?'PERMANENT':t.cost+' MP'}</span>${unlocked?'<span class="unlocked">ACTIVE</span>':`<button class="btn small secondary" data-action="buy-tech" data-id="${id}" ${blocked||game.mp[p]<t.cost?'disabled':''}>RESEARCH</button>`}</div></div>`}).join('')}</div>`;}
 function operationsHtml(){const p=game.active,scanned=game.intel[p]>0;const rec=canUseTech('recon'),bomb=canUseTech('bomber');return `<div class="section-kicker">THE STRATEGIC COMMAND DESK</div><h2 class="detail-title">Operations</h2><p class="detail-desc">Spend military points on intelligence and short-lived strikes. Operations are resolved before the adversary's next accounting cycle.</p><div class="detail-section"><h4>ORBITAL RECONNAISSANCE</h4><div class="detail-stats"><div class="detail-stat"><span>ENEMY INTELLIGENCE</span><b>${scanned?'LIVE':'HIDDEN'}</b><span>${scanned?game.intel[p]+' of your turns left':'Unrevealed logistics'}</span></div><div class="detail-stat"><span>SCAN COOLDOWN</span><b>${game.cooldowns[p].recon}</b><span>Player turns</span></div></div><button class="btn secondary full" data-action="scan" ${!rec||game.mp[p]<25||game.cooldowns[p].recon?'disabled':''}>SATELLITE SWEEP · 25 MP</button><div class="cost-text">${!rec?'Research Orbital reconnaissance first.':'Reveal enemy stocks and routes, then select routes for strikes.'}</div></div><div class="detail-section"><h4>STRATEGIC AIR FORCE</h4><div class="metric-row"><span>Bombers</span><strong>${bomb?'UNLOCKED':'LOCKED'}</strong></div><div class="metric-row"><span>Mission cooldown</span><strong>${game.cooldowns[p].bomber} player turns</strong></div><p class="helper">Select any enemy European facility on the map to launch a bombing mission. With reconnaissance, enemy transport corridors become selectable targets.</p></div>${scanned?`<div class="detail-section"><h4>REVEALED ENEMY ROUTES</h4>${game.routes.filter(r=>r.owner!==p).map(r=>`<div class="flow-entry" data-select-route="${r.id}"><div class="flow-name"><span>${escapeText(site(r.from).name)} → ${escapeText(site(r.to).name)}</span><span class="flow-chip">${r.rate}/t</span></div><div class="flow-sub">${routeStock(r)} moving · ${Math.round(baseModifier('route',r.id)*100)}% disrupted</div></div>`).join('')||'<div class="empty-message">No enemy routes currently active.</div>'}</div>`:''}<div class="detail-section"><h4>YOUR ACTIVE MODIFIERS</h4>${game.mods.filter(m=>m.type==='site'?site(m.id)?.owner===p:route(m.id)?.owner===p).map(m=>`<div class="metric-row"><span>${escapeText(m.type==='site'?site(m.id)?.name||'Facility':'Transport corridor')}</span><strong>−${Math.round(m.strength*100)}% · ${m.turns}t</strong></div>`).join('')||'<p class="helper">No current enemy damage penalties.</p>'}</div>`;}
 function setSelected(kind,id){ui.selected={kind,id};if(ui.tab==='siege'&&kind==='site'&&site(id)&&european(site(id))){ui.siegeCity=id;}else{ui.tab='inspect';}ui.routeOrigin=null;render();}
@@ -608,6 +681,7 @@ function executeAction(button){const a=button.dataset.action,id=button.dataset.i
  case 'close-modal':closeModal();return;
  case 'open-fleet':ui.generalTab='fleet';renderGeneral();document.querySelector('.leftpanel').scrollTop=0;return;
  case 'build-ship':if(beginShipBuild(id))toast('Cargo ship construction started.');return;
+ case 'build-military':if(orderMilitaryAsset(id))toast('Military production order placed.');return;
  case 'assign-ship':{const ship=game.ships.find(s=>s.id===id&&s.owner===p),desired=$('shipRoute_'+id)?.value||null;
   if(!ship||ship.status!=='idle')return;
   const rt=desired?route(desired):null;
